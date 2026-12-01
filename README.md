@@ -39,7 +39,7 @@ npm run dev       # start the dev server (http://localhost:5173)
 npm run build     # production build to dist/
 npm run preview   # preview the production build locally
 npm run lint      # oxlint static checks
-npm run check     # check:api (mock API, 58) + check:adapters (70) + check:stub (contract stub, 118) + check:backend (team-backend shapes, 25)
+npm run check     # check:api (mock API, 61) + check:adapters (70) + check:stub (contract stub, 120) + check:backend (team-backend shapes, 26)
 npm run stub      # contract stub server on http://127.0.0.1:8000/api/v1 (see stub/README.md)
 ```
 
@@ -68,11 +68,11 @@ The data layer is selected once at startup by `VITE_API_MODE` (see `.env.example
 
 `VITE_API_FLAVOR` picks the wire format used in `http` mode: **`contract`** (default; `docs/API_CONTRACT_V1.md`,
 what the stub speaks) or **`fastapi`** (the team backend as it is today: sign in by *username*, chaincode role
-names mapped to UI roles by `BACKEND_ROLE_MAP`, FastAPI error format, no refresh cookie so a reload signs you
+names, which are the app's own roles, FastAPI error format, no refresh cookie so a reload signs you
 out). Features the backend hasn't built yet show a clear "Could not load … Not Found" message instead of
 spinning. Verified with `npm run check:backend` (25 assertions against a fake shaped like their code) and **in a real
 browser against the real backend** (2026-12-01, all four seeded users). To repeat it, follow
-`docs/RUN_REAL_BACKEND.md`. See `docs/ROLES.md` for the role mapping.
+`docs/RUN_REAL_BACKEND.md`. See `docs/ROLES.md` for the roles.
 
 Pages import only `src/api/<feature>.js`; each of those is a facade that picks the mock or HTTP
 implementation. Shared enums live in `src/constants/`. A typo in `VITE_API_MODE` throws at startup
@@ -80,14 +80,14 @@ rather than silently falling back to mock.
 
 ## Demo accounts (local mock environment ONLY)
 
-Sign in at `/login` with one of four fictional demonstration identities:
+Sign in at `/login` with one of four fictional demonstration identities. The roles are the chaincode's (and the backend's) roles.
 
 | User | Role | Organization | Email | Password |
 |---|---|---|---|---|
-| Alex Morgan | ADMIN | TRACE System Administration | `admin@trace.local` | `Admin@123` |
-| Sarah Thomas | OFFICER | Cybercrime Investigation Unit | `officer@trace.local` | `Officer@123` |
-| Daniel Mathew | CLERK | Digital Forensic Laboratory | `clerk@trace.local` | `Clerk@123` |
-| Priya Nair | READER | Judicial Review Division | `reviewer@trace.local` | `Reviewer@123` |
+| Alex Morgan | `admin` | TRACE System Administration | `admin@trace.local` | `Admin@123` |
+| Sarah Thomas | `investigator` | Cybercrime Investigation Unit | `investigator@trace.local` | `Investigator@123` |
+| Daniel Mathew | `forensic` | Digital Forensic Laboratory | `forensic@trace.local` | `Forensic@123` |
+| Priya Nair | `prosecutor` | Public Prosecution Office | `prosecutor@trace.local` | `Prosecutor@123` |
 
 These credentials are public, documented here, and exist only for the local demo. Do not reuse
 them anywhere and do not deploy this build as if it were secured.
@@ -178,7 +178,7 @@ The policy lives in one place: `src/utils/permissions.js` (`hasPermission`, `can
 (`ProtectedRoute permission=…`), buttons and forms all call these helpers. Navigating directly to a
 page your role cannot use shows an **Access denied** page.
 
-| Capability | ADMIN | OFFICER | CLERK | READER |
+| Capability | admin | investigator | forensic | prosecutor |
 |---|:-:|:-:|:-:|:-:|
 | Dashboard | ✔ | ✔ | ✔ | ✔ |
 | View cases | all | assigned | assigned | assigned |
@@ -188,23 +188,28 @@ page your role cannot use shows an **Access denied** page.
 | View evidence metadata + SHA-256 | all | assigned | assigned | assigned |
 | Upload evidence | – | ✔ (assigned case) | – | – |
 | View chain of custody | ✔ | ✔ | ✔ | ✔ |
-| Request / simulate custody transfer | – | ✔ | – | – |
+| Offer a custody transfer (only of evidence you hold) | – | ✔ | ✔ | – |
+| Receive (accept) custody | – | ✔ | ✔ | ✔ |
 | View verification results | ✔ | ✔ | ✔ | ✔ |
-| Run mock integrity verification | – | ✔ | – | – |
-| View mock AI analysis | – | ✔ | – | – |
+| Run integrity verification | – | ✔ | ✔ | – |
+| View AI analysis | – | ✔ | – | – |
 | View reports | ✔ | ✔ | ✔ | ✔ |
 | Create draft reports | – | ✔ | ✔ | – |
-| Manage mock users / roles / status | ✔ | – | – | – |
+| Manage users / roles / status | ✔ | – | – | – |
 | View audit log | ✔ | – | – | – |
 
+These mirror what the chaincode allows (`main.go`): `UploadEvidence` → investigator; `OfferCustody` →
+investigator, forensic; `AcceptCustody` → investigator, forensic, prosecutor; `AddForensicReport` → forensic;
+reading → all four (admin is read-only on evidence). Cases, case documents, users and the audit log never reach the
+chain, so the backend decides those. A judicial "reader" role was dropped because the chaincode has none; the
+reasoning is in `docs/ROLES.md`.
+
 No role can edit an evidence file, rewrite a recorded hash, delete evidence, or bypass
-verification — those permissions simply do not exist. The Clerk is deliberately **not** granted
-evidence upload in this initial policy.
+verification — those permissions simply do not exist.
 
 Case assignment is defined in `src/mock/cases.js` (`assigned_user_ids`). Evidence visibility follows
-its parent case. Only ADMIN, OFFICER and CLERK can be named as a custodian (`custody.hold`); a
-READER can never receive custody.
-
+its parent case. **Only the current custodian can offer evidence on** (like the chaincode's `OfferCustody`), and
+only investigators, forensic examiners and prosecutors can receive it (`custody.hold`) — an admin cannot.
 ### Security limitations of frontend-only access control
 
 **Hiding buttons and guarding routes is not security.** Anyone can open dev tools, edit state or

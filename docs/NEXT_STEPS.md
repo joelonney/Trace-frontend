@@ -52,14 +52,14 @@ integrated for real. Ranked easiest → hardest:
 |---|---|---|---|---|
 | 11 | [x] | Rename the folders to `frontend/` and `backend/` and update paths in docs/compose. **Done 2026-12-01** (the backend clone now sits at `backend/`, so its app is `backend/backend/`) | 15 min | — |
 | 12 | [x] | **Docker Desktop + WSL 2 installed and working 2026-12-01** (`docker run hello-world` OK; our frontend image built and ran — see #2/#3). The backend's PostgreSQL was started from their compose file and used for #16 (IPFS skipped — no endpoint uses it yet) | 1 h | — |
-| 13 | [x] | **Done 2026-12-01** (`VITE_API_FLAVOR=fastapi`; `npm run check:backend`, 25 assertions; UI verified in a browser against a fake shaped like their code — **not** against the real backend yet, that is #16). Make the HTTP auth layer accept the real backend's login: `username` login then `GET /auth/me`; fall back to `username` when there is no `name`/`organization`; map roles (provisional: `investigator`→OFFICER, `forensic`→CLERK, `prosecutor`→READER, `admin`→ADMIN, a single config table); read FastAPI's `{"detail": …}` error format. Keep the contract path working. Add tests | 2–3 h | role mapping confirmed by Aadi |
+| 13 | [x] | **Done 2026-12-01** (`VITE_API_FLAVOR=fastapi`; `npm run check:backend`, 25 assertions; UI verified in a browser against a fake shaped like their code — **not** against the real backend yet, that is #16). Make the HTTP auth layer accept the real backend's login: `username` login then `GET /auth/me`; fall back to `username` when there is no `name`/`organization`; use the chaincode roles as they are (this started as a provisional mapping table, removed when the roles were aligned — see #20); read FastAPI's `{"detail": …}` error format. Keep the contract path working. Add tests | 2–3 h | role mapping confirmed by Aadi |
 | 14 | [~] | **Vite proxy done and verified** (`VITE_API_BASE_URL=/api/v1`); the nginx proxy and the compose `backend` service are still to do (they need Docker). Same-origin dev setup so CORS isn't needed: Vite dev proxy `/api` → `127.0.0.1:8000`, and an `nginx` `/api/` proxy in the Docker image + a `backend` service in `docker-compose.yml` | 1–2 h | #12 |
 | 15 | [ ] | Offer a `backend/backend/Dockerfile` (and an API service in compose) to the TRACE repo as a PR — the backend has none (DevOps) | 1–2 h | Mathew agrees |
 | 16 | [x] | **Done 2026-12-01 against the REAL backend** (`33d345f`): PostgreSQL via their compose, `alembic upgrade head`, seed users, their 6 tests pass, `uvicorn`, then the UI signed in as all four seeded users in a real browser through the Vite proxy (16/16 checks). The real responses matched the fake the frontend was tested against. Steps: `docs/RUN_REAL_BACKEND.md`. Findings: `localhost` is ~8 s/connection on Windows (use `127.0.0.1`); no CORS (preflight → 405) | 1–2 h | #12, #13, #14 |
 | 17 | [ ] | Update the API contract to **v1.1** with the team's answers (username vs email, roles, refresh cookie, user fields, hash/CID fields) and make the stub follow it | 2 h | team answers |
 | 18 | [ ] | Decide where the frontend lives: its own repo (today) or `frontend/` inside the TRACE repo (the backend repo already has a `backend/` folder). If merged, move it by PR with history | 1 h + discussion | team |
-| 19 | [ ] | Team decision on the **role set** (`docs/ROLES.md` §5: keep the four chaincode roles, fix their functions, and optionally add a read-only `judge`) | 30 min | Aadi, Mathew |
-| 20 | [ ] | Rename the frontend roles and update the permission matrix, mock users, stub, tests and README to match the decision | 3–4 h | #19 |
+| 19 | [x] | **Decided 2026-12-01:** follow the chaincode roles, drop the judicial reader, align the functions with what the chaincode/backend allow (`docs/ROLES.md`) | 30 min | — |
+| 20 | [x] | **Done 2026-12-01:** roles renamed to `admin`/`investigator`/`forensic`/`prosecutor` everywhere; permission matrix, mock users and demo logins, mock API, stub, tests, README and API contract updated; only the current custodian can offer custody. Verified: checks 61/70/120/26, browser regression 51/51, role-by-role check 22/22, stub two-step 18/18, team-backend flavor 17/17 | 3–4 h | #19 |
 | 21 | [ ] | Open the PR that adds `frontend/` to the TRACE repo. **Dry run done 2026-12-01: merges cleanly, no conflicts, 115 files, installs/builds/passes all checks from a fresh checkout.** Needs push access (or a fork) | 30 min | #18 decided, push access |
 
 ### Questions that block the above (send to Aadi and Mathew)
@@ -67,20 +67,20 @@ Not confirmed as sent. `[x]` settled on our side, `[~]` partly, `[ ]` open.
 1. [ ] **Login by `username` or `email`?** The backend uses `username`. Easiest for everyone: the contract adopts `username`. *(Frontend works with `username` today via `VITE_API_FLAVOR=fastapi`, so this no longer blocks testing.)*
 2. [ ] **Refresh cookie / `POST /auth/refresh`?** Without it a reload signs you out and tokens last 60 min.
 3. [ ] **User profile fields:** will users get `name` and `organization` (the UI shows both in the header)? *(The UI falls back to the username meanwhile.)*
-4. [~] **Role mapping** between chaincode roles and the app's four — analysed in `docs/ROLES.md` with a recommendation; needs the team's yes (tasks #19/#20).
+4. [x] **Roles:** the frontend adopted the chaincode roles and functions and dropped the judicial reader (`docs/ROLES.md`) — nothing needed from the backend team.
 5. [x] **Errors:** the frontend now reads both the contract's `{error:{…}}` and FastAPI's `{detail}`, so nothing is needed from the backend.
 6. [~] **CORS vs same-origin proxy:** the Vite dev proxy is done (#14); the backend still has no CORS, which only matters if the browser calls it directly.
 7. [ ] **One `fileHash` or plaintext + ciphertext hashes + CID?** Decides the evidence screen and whether client-side AES is back.
 8. [ ] Still open from before: the chaincode custodian-identity issue (**raise first**), `RejectCustody`, block numbers.
 ## Suggested order
 
-Done so far: **1 → 7, 11, 12, 13, 16** (login against the real backend works) and the dev-proxy half of 14. Next: send the questions above and settle **19** (roles). **8**, **9**, **17**, **20**
+Done so far: **1 → 7, 11, 12, 13, 16** (login against the real backend works) and the dev-proxy half of 14. Also done: **19** and **20** (roles now follow the chaincode). Next: send the questions above. **8**, **9**, **17**
 wait on those answers and on Mathew's next endpoints; **21** (merge into the TRACE repo) needs **18** decided
 and push access.
 ## Related docs
 
 - `docs/MANUAL_TEST_CHECKLIST.md` — browser test checklist (all items passed 2026-11-24; §6–§7 cover API mode)
-- `docs/ROLES.md` — frontend roles vs chaincode roles, and the recommendation
+- `docs/ROLES.md` — the role decision (frontend follows the chaincode) and what changed
 - `docs/BACKEND_COMPARISON.md` — what the team backend has vs our contract, with tracked questions
 - `docs/API_CONTRACT_V1.md` — API contract the backend must follow
 - `docs/INTEGRATION_PLAN.md` — step-by-step plan for switching from mock to real backend (I-0 … I-7)

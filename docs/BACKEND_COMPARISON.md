@@ -33,7 +33,7 @@ Mathew merged three PRs (#4–#6, 2026-11-30 → 12-01). `main.go` (the chaincod
 | Login returns `{access_token, token_type:"Bearer", expires_in, user, permissions}` + `HttpOnly` refresh cookie | Returns `{access_token, token_type:"bearer"}` only |
 | `GET /auth/me` → `{user, permissions}` | Bare user: `{id:int, username, did, role, is_active, created_at}` |
 | User has `name`, `email`, `organization`, `status` (`ACTIVE`/`INACTIVE`), UUID `id` | No name/email/organization; `is_active` boolean; integer id |
-| Roles `ADMIN`/`OFFICER`/`CLERK`/`READER` | `admin`/`investigator`/`forensic`/`prosecutor` |
+| Roles (was `ADMIN`/`OFFICER`/`CLERK`/`READER`) | `admin`/`investigator`/`forensic`/`prosecutor` — **now the same in the frontend** (2026-12-01) |
 | `/auth/refresh`, `/auth/logout` | Missing |
 | Errors `{error:{code,message,details}}` | FastAPI default `{"detail": …}` (422: `{"detail":[{loc,msg,type}]}`) |
 | CORS for the browser | No CORS middleware |
@@ -99,13 +99,7 @@ recommends in decision **D5**. The stub already supports it (`STUB_TRANSFER_MODE
 
 ## 3. Mismatches that need a team decision
 
-1. **[open — analysed in `docs/ROLES.md`; provisional mapping in code] Roles.** Chaincode roles are `investigator`, `forensic`, `prosecutor`, `admin`; the frontend and
-   contract use `OFFICER`, `CLERK`, `READER`, `ADMIN`. A mapping is needed, and the permissions don't
-   line up:
-   - `forensic` can **offer** custody and add reports but not upload; contract `CLERK` can hold custody
-     but **not** transfer, and registers case documents.
-   - `prosecutor` can **accept** custody; contract `READER` can **never** hold custody.
-   Either change the chaincode, or the contract/frontend matrix. Needs Aadi + Mathew + Joe.
+1. **[decided 2026-12-01 — see `docs/ROLES.md`] Roles.** The frontend now uses the chaincode's roles and functions (`investigator`, `forensic`, `prosecutor`, `admin`); the judicial reader was dropped. Offering custody is limited to the current custodian, a forensic examiner may offer and verify, a prosecutor may accept custody, and an admin cannot hold custody — all as the chaincode allows. Nothing is needed from Aadi or Mathew.
 2. **[open — chaincode unchanged since 24 Nov] Identity is caller-supplied, not taken from the certificate.** `OfferCustody` and
    `AcceptCustody` compare `currentOwner` / `receivingOwner` — plain string **arguments** — with the
    stored custodian (`main.go:95-147`). The caller's real identity (`ctx.GetClientIdentity().GetID()`)
@@ -161,8 +155,7 @@ code. `[x]` answered, `[~]` partly, `[ ]` open.
    trusting `currentOwner`/`receivingOwner`, and use the transaction timestamp? **(raise first)**
 - [ ] 2. Can you add `RejectCustody` (and a way to cancel an offer)?
 - [ ] 3. Can history entries include the block number, and can `fileHash` be validated as 64-hex?
-- [ ] 4. Role mapping — now answered on our side in `docs/ROLES.md`; needs Aadi's yes on: `prosecutor` accepts
-   custody (keep), `admin` cannot (keep), and **a read-only `judge` role** added to the two read functions.
+- [x] 4. Roles — settled on our side (`docs/ROLES.md`): the frontend adopted the chaincode roles and functions and dropped the judicial reader, so nothing is needed from Aadi. (Optional later: a read-only `judge` role if courts need access.)
 - [ ] 5. Is there any on-chain way to list evidence with a pending transfer, or does the backend track it?
 - [ ] 6. One `fileHash`, or plaintext + ciphertext hashes + CID? (raised by their own `ARCHITECTURE.md`)
 

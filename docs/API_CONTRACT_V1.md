@@ -65,13 +65,16 @@ in forms. That behaviour is kept; `401` must additionally clear the session and 
 
 ### 2.1 Roles
 
-`ADMIN`, `OFFICER`, `CLERK`, `READER` — same four as the frontend (`src/utils/permissions.js`).
+`admin`, `investigator`, `forensic`, `prosecutor` — the **chaincode's roles** (`main.go` `VerifyRole`), the same as the backend's
+`users.role` values and the frontend's (`src/utils/permissions.js`). Role values are **lowercase** on the wire. (The
+earlier draft used `ADMIN`/`OFFICER`/`CLERK`/`READER`; a judicial read-only role was dropped because the chaincode has none —
+see `ROLES.md`.)
 
 ### 2.2 Permission matrix (server-enforced)
 
 The backend **must** enforce this independently. Frontend checks only hide UI.
 
-| Permission | ADMIN | OFFICER | CLERK | READER |
+| Permission | admin | investigator | forensic | prosecutor |
 |---|:-:|:-:|:-:|:-:|
 | `cases.view` (scope: assigned) | ✔ (all) | ✔ | ✔ | ✔ |
 | `cases.view_all` | ✔ | – | – | – |
@@ -83,10 +86,10 @@ The backend **must** enforce this independently. Frontend checks only hide UI.
 | `evidence.upload` | – | ✔ | – | – |
 | `evidence.download` | – | ✔ | ✔ | ✔ |
 | `custody.view` | ✔ | ✔ | ✔ | ✔ |
-| `custody.transfer` | – | ✔ | – | – |
-| `custody.hold` (may be custodian) | ✔ | ✔ | ✔ | – |
+| `custody.transfer` (offer custody) | – | ✔ | ✔ | – |
+| `custody.hold` (may receive custody) | – | ✔ | ✔ | ✔ |
 | `verification.view` | ✔ | ✔ | ✔ | ✔ |
-| `verification.run` | – | ✔ | – | – |
+| `verification.run` | – | ✔ | ✔ | – |
 | `ai.view` / `ai.submit` | – | ✔ | – | – |
 | `reports.view` | ✔ | ✔ | ✔ | ✔ |
 | `reports.create` | – | ✔ | ✔ | – |
@@ -94,9 +97,10 @@ The backend **must** enforce this independently. Frontend checks only hide UI.
 | `audit.view` | ✔ | – | – | – |
 
 Notes:
-- No permission exists to **modify an evidence file, change a persisted hash, or delete evidence**. Not even ADMIN.
+- No permission exists to **modify an evidence file, change a persisted hash, or delete evidence**. Not even admin.
+- The custody rows mirror the chaincode: `OfferCustody` → investigator, forensic; `AcceptCustody` → investigator, forensic, prosecutor. An **admin cannot receive custody** (the chain rejects it), and a prosecutor cannot offer it.
 - `evidence.download` for ADMIN is deliberately **off** (ADMIN sees metadata, not content). **[DECISION D7]**
-- `cases.assign` is new: the mock has no way to change assignments. Needed so ADMIN can give an Officer/Clerk/Reader access to a case.
+- `cases.assign` is new: the mock has no way to change assignments. Needed so an admin can give an investigator, forensic examiner or prosecutor access to a case.
 - `GET /auth/me` returns the resolved permission list so the frontend can stop hard-coding the matrix later.
 
 ### 2.3 Case-level scoping
@@ -115,8 +119,8 @@ Notes:
 {
   "id": "0d8f6b1e-…",
   "name": "Sarah Thomas",
-  "email": "officer@trace.local",
-  "role": "OFFICER",
+  "email": "investigator@trace.local",
+  "role": "investigator",
   "organization": "Cybercrime Investigation Unit",
   "status": "ACTIVE",
   "created_at": "2026-05-01T08:00:00Z",
@@ -145,7 +149,7 @@ Notes:
   "lead_investigator": { "id": "…", "name": "Sarah Thomas", "organization": "…" },
   "organization": "Cybercrime Investigation Unit",
   "opened_at": "2026-06-02T00:00:00Z",
-  "assignments": [ { "user": { "id": "…", "name": "…", "organization": "…" }, "role": "OFFICER", "assigned_at": "…" } ],
+  "assignments": [ { "user": { "id": "…", "name": "…", "organization": "…" }, "role": "investigator", "assigned_at": "…" } ],
   "evidence_count": 2,
   "created_at": "…", "updated_at": "…"
 }
@@ -269,7 +273,7 @@ only (§5.3).
   "action": "USER_DEACTIVATED",
   "target_type": "USER",
   "target_id": "…",
-  "target_display": "clerk@trace.local",
+  "target_display": "forensic@trace.local",
   "detail": "…",
   "ip_address": "10.0.0.5",
   "outcome": "SUCCESS"
@@ -316,7 +320,7 @@ Legend: **MVP** = needed for first integrated demo. **Perm** = permission from �
 
 **POST /auth/login**
 ```json
-→ { "email": "officer@trace.local", "password": "…" }
+→ { "email": "investigator@trace.local", "password": "…" }
 ← 200 { "access_token": "eyJ…", "token_type": "Bearer", "expires_in": 900,
         "user": { …User… }, "permissions": ["cases.view", "cases.create", …] }
 ← 401 INVALID_CREDENTIALS | 403 ACCOUNT_INACTIVE | 422 | 429
@@ -341,7 +345,7 @@ Validation: `email` RFC-5322 basic, case-insensitive match; `password` non-empty
 
 **POST /users**
 ```json
-→ { "name": "New Person", "email": "new@agency.gov", "role": "CLERK",
+→ { "name": "New Person", "email": "new@agency.gov", "role": "forensic",
     "organization": "Digital Forensic Laboratory", "temporary_password": "…" }
 ← 201 { …User… , "must_change_password": true }
 ← 409 CONFLICT (email exists) | 422 (name/email/role/organization required; password policy)
@@ -432,7 +436,7 @@ Response is returned **before** the ledger write completes (`ledger.status: PEND
 
 | Method/path | Perm | Scope | MVP |
 |---|---|---|---|
-| `POST /evidence/{id}/transfers` | `custody.transfer` | caller is current custodian **or** lead investigator of the case | ✔ |
+| `POST /evidence/{id}/transfers` | `custody.transfer` | caller is the **current custodian** (like the chaincode's `OfferCustody`) | ✔ |
 | `GET /transfers?status=PENDING&direction=incoming` | `custody.view` | own | ✔ (if approval mode) |
 | `POST /transfers/{id}/accept` | `custody.hold` | caller is `to_user` | ✔ (if approval mode) |
 | `POST /transfers/{id}/reject` | `custody.hold` | caller is `to_user` | ✔ (if approval mode) |
@@ -513,7 +517,7 @@ A **verified transaction reference** is a `tx_ref` that the adapter has confirme
 ### 5.2 Intended flow
 
 ```
-1. OFFICER uploads file  ──POST /cases/{id}/evidence──►  FastAPI
+1. An investigator uploads a file  ──POST /cases/{id}/evidence──►  FastAPI
 2. FastAPI: auth → permission → case assignment → size/type/magic-byte validation
 3. Stream to off-chain storage, computing SHA-256 on the fly  → persisted_sha256, storage.reference
 4. DB: evidence row (integrity_status=PENDING_LEDGER), custody event REGISTERED, audit entry

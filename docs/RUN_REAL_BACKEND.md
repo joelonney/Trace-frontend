@@ -48,9 +48,9 @@ Sign in with a seeded user — **username**, not email — password `<username>-
 
 | Username | Role in the UI |
 |---|---|
-| `investigator` | Investigating Officer |
-| `forensic` | Forensic Clerk |
-| `prosecutor` | Judicial Reader |
+| `investigator` | Investigator |
+| `forensic` | Forensic Examiner |
+| `prosecutor` | Prosecutor |
 | `admin` | Administrator |
 
 Only login exists on the backend so far: every other page shows "Could not load … Not Found", and a reload
