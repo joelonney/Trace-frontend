@@ -23,7 +23,7 @@ Handy: `npm run check` runs every automated test; `docs/MANUAL_TEST_CHECKLIST.md
 | Goal | Terminal 1 | Terminal 2 |
 |---|---|---|
 | Contract stub (every screen works) | `npm run stub` | `$env:VITE_API_MODE="http"; $env:VITE_API_BASE_URL="/api/v1"; npm run dev` |
-| Team backend (login only so far) | start `backend/backend` (see its `docs/DEVELOPMENT.md`; needs Docker + PostgreSQL) | `$env:VITE_API_MODE="http"; $env:VITE_API_FLAVOR="fastapi"; $env:VITE_API_BASE_URL="/api/v1"; npm run dev` |
+| Team backend (login only so far) | start it with `docs/RUN_REAL_BACKEND.md` (needs Docker + PostgreSQL) | `$env:VITE_API_MODE="http"; $env:VITE_API_FLAVOR="fastapi"; $env:VITE_API_BASE_URL="/api/v1"; npm run dev` |
 
 (PowerShell syntax; in bash use `VAR=value npm run dev`. `/api/v1` goes through the Vite dev proxy to
 `127.0.0.1:8000`, so no CORS setup is needed. Or put the variables in a git-ignored `.env.local` — see
@@ -70,9 +70,9 @@ The data layer is selected once at startup by `VITE_API_MODE` (see `.env.example
 what the stub speaks) or **`fastapi`** (the team backend as it is today: sign in by *username*, chaincode role
 names mapped to UI roles by `BACKEND_ROLE_MAP`, FastAPI error format, no refresh cookie so a reload signs you
 out). Features the backend hasn't built yet show a clear "Could not load … Not Found" message instead of
-spinning. Verified with `npm run check:backend` (25 assertions against a fake shaped like their code) and in a
-real browser; **not yet run against the real backend** (needs Docker/PostgreSQL). See `docs/ROLES.md` for the
-role mapping.
+spinning. Verified with `npm run check:backend` (25 assertions against a fake shaped like their code) and **in a real
+browser against the real backend** (2026-12-01, all four seeded users). To repeat it, follow
+`docs/RUN_REAL_BACKEND.md`. See `docs/ROLES.md` for the role mapping.
 
 Pages import only `src/api/<feature>.js`; each of those is a facade that picks the mock or HTTP
 implementation. Shared enums live in `src/constants/`. A typo in `VITE_API_MODE` throws at startup

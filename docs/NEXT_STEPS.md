@@ -51,11 +51,11 @@ integrated for real. Ranked easiest → hardest:
 | # | Status | Task | Effort | Depends on |
 |---|---|---|---|---|
 | 11 | [x] | Rename the folders to `frontend/` and `backend/` and update paths in docs/compose. **Done 2026-12-01** (the backend clone now sits at `backend/`, so its app is `backend/backend/`) | 15 min | — |
-| 12 | [~] | **Docker Desktop + WSL 2 installed and working 2026-12-01** (`docker run hello-world` OK; our frontend image built and ran — see #2/#3). Still to do: start the backend's own compose (PostgreSQL + IPFS), which is part of #16 | 1 h | — |
+| 12 | [x] | **Docker Desktop + WSL 2 installed and working 2026-12-01** (`docker run hello-world` OK; our frontend image built and ran — see #2/#3). The backend's PostgreSQL was started from their compose file and used for #16 (IPFS skipped — no endpoint uses it yet) | 1 h | — |
 | 13 | [x] | **Done 2026-12-01** (`VITE_API_FLAVOR=fastapi`; `npm run check:backend`, 25 assertions; UI verified in a browser against a fake shaped like their code — **not** against the real backend yet, that is #16). Make the HTTP auth layer accept the real backend's login: `username` login then `GET /auth/me`; fall back to `username` when there is no `name`/`organization`; map roles (provisional: `investigator`→OFFICER, `forensic`→CLERK, `prosecutor`→READER, `admin`→ADMIN, a single config table); read FastAPI's `{"detail": …}` error format. Keep the contract path working. Add tests | 2–3 h | role mapping confirmed by Aadi |
 | 14 | [~] | **Vite proxy done and verified** (`VITE_API_BASE_URL=/api/v1`); the nginx proxy and the compose `backend` service are still to do (they need Docker). Same-origin dev setup so CORS isn't needed: Vite dev proxy `/api` → `127.0.0.1:8000`, and an `nginx` `/api/` proxy in the Docker image + a `backend` service in `docker-compose.yml` | 1–2 h | #12 |
 | 15 | [ ] | Offer a `backend/backend/Dockerfile` (and an API service in compose) to the TRACE repo as a PR — the backend has none (DevOps) | 1–2 h | Mathew agrees |
-| 16 | [ ] | Real-login smoke test: `alembic upgrade head`, `python scripts/seed_users.py`, `uvicorn …`, then sign in as each seeded role in the UI | 1–2 h | #12, #13, #14 |
+| 16 | [x] | **Done 2026-12-01 against the REAL backend** (`33d345f`): PostgreSQL via their compose, `alembic upgrade head`, seed users, their 6 tests pass, `uvicorn`, then the UI signed in as all four seeded users in a real browser through the Vite proxy (16/16 checks). The real responses matched the fake the frontend was tested against. Steps: `docs/RUN_REAL_BACKEND.md`. Findings: `localhost` is ~8 s/connection on Windows (use `127.0.0.1`); no CORS (preflight → 405) | 1–2 h | #12, #13, #14 |
 | 17 | [ ] | Update the API contract to **v1.1** with the team's answers (username vs email, roles, refresh cookie, user fields, hash/CID fields) and make the stub follow it | 2 h | team answers |
 | 18 | [ ] | Decide where the frontend lives: its own repo (today) or `frontend/` inside the TRACE repo (the backend repo already has a `backend/` folder). If merged, move it by PR with history | 1 h + discussion | team |
 | 19 | [ ] | Team decision on the **role set** (`docs/ROLES.md` §5: keep the four chaincode roles, fix their functions, and optionally add a read-only `judge`) | 30 min | Aadi, Mathew |
@@ -74,8 +74,7 @@ Not confirmed as sent. `[x]` settled on our side, `[~]` partly, `[ ]` open.
 8. [ ] Still open from before: the chaincode custodian-identity issue (**raise first**), `RejectCustody`, block numbers.
 ## Suggested order
 
-Done so far: **1 → 7, 11, 13**, Docker (**12**, and the Dockerfile test in 2/3) and the dev-proxy half of 14. Next: **16** (real login against the real
-backend), and in parallel send the questions above and settle **19** (roles). **8**, **9**, **17**, **20**
+Done so far: **1 → 7, 11, 12, 13, 16** (login against the real backend works) and the dev-proxy half of 14. Next: send the questions above and settle **19** (roles). **8**, **9**, **17**, **20**
 wait on those answers and on Mathew's next endpoints; **21** (merge into the TRACE repo) needs **18** decided
 and push access.
 ## Related docs

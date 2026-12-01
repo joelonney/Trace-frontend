@@ -46,6 +46,19 @@ Mathew merged three PRs (#4–#6, 2026-11-30 → 12-01). `main.go` (the chaincod
 5. The browser would block every request (**no CORS**).
 6. A page reload would sign you out (**no refresh**). Every non-auth page would 404.
 
+### Verified for real (2026-12-01)
+The backend was actually run (PostgreSQL via their compose, Python 3.14, `alembic upgrade head`, seed users)
+— see `RUN_REAL_BACKEND.md`. Their 6 tests pass. The real responses are exactly what this document predicted:
+`login` → `{access_token, token_type:"bearer"}`; `me` → `{id (int), username, did, role, is_active, created_at}`;
+errors are `{"detail": …}` (422 is a list of `{type, loc, msg, input}`); unbuilt endpoints return `404 {"detail":"Not Found"}`;
+a CORS preflight gets `405` (no CORS). The frontend (`VITE_API_FLAVOR=fastapi`, through the Vite proxy) signs in
+as `investigator`, `forensic`, `prosecutor` and `admin` and shows the right role for each. Extra login fields are
+ignored, and there is no `/auth/logout` or `/auth/refresh`.
+
+**Windows finding:** with Docker Desktop, `DATABASE_URL=…@localhost…` made every database connection take
+~8 s (IPv6 `::1` is tried first and Docker publishes IPv4 only), so their test suite looked frozen.
+`127.0.0.1` takes 0.03 s. Their `.env.example` uses `localhost`.
+
 ### New open question from their docs
 `ARCHITECTURE.md`: *"`UploadEvidence` currently accepts only one `fileHash`, while the backend planning
 documents propose separate plaintext/ciphertext hashes and a CID."* That changes what the evidence
@@ -163,3 +176,4 @@ code. `[x]` answered, `[~]` partly, `[ ]` open.
    `docs/NEXT_STEPS.md` → "Questions that block the above". The frontend now tolerates what exists
    (`VITE_API_FLAVOR=fastapi`), so none of them blocks login testing.
 - [ ] 5. Add a `Dockerfile` for the API (or accept ours as a PR).
+- [ ] 6. Change `DATABASE_URL` in `.env.example` from `localhost` to `127.0.0.1` (8 s per connection on Windows + Docker Desktop).

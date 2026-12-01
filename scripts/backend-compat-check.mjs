@@ -1,8 +1,8 @@
 // Checks the "fastapi" flavor against a FAKE backend that answers exactly the way the team's code
 // does (read from backend/backend/app: LoginRequest{username,password} → {access_token,
 // token_type:"bearer"}; /auth/me → UserRead; FastAPI `{detail}` errors; everything else 404).
-// This is NOT the real backend — it needs PostgreSQL — so run it for real once Docker is installed
-// (docs/NEXT_STEPS.md, task 16). It does prove the frontend handles those exact shapes.
+// This is NOT the real backend (that needs PostgreSQL), but on 2026-12-01 the real backend was run and
+// answered exactly like this fake (docs/RUN_REAL_BACKEND.md). It proves the frontend handles those shapes.
 //
 // Run:  node scripts/backend-compat-check.mjs .      (also part of `npm run check`)
 process.env.VITE_API_MODE = 'http'
