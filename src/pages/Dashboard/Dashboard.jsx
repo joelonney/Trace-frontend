@@ -6,6 +6,8 @@ import { getPendingAccessRequests, getRecentCustodyEvents } from '../../api/cust
 import { PageHeader } from '../../components/common/PageHeader'
 import { Card } from '../../components/common/Card'
 import { LoadingState } from '../../components/common/LoadingState'
+import { Alert } from '../../components/common/Alert'
+import { errorMessage } from '../../utils/errors'
 import { StatCard } from '../../components/dashboard/StatCard'
 import { RecentActivityList } from '../../components/dashboard/RecentActivityList'
 import { VerificationSummary } from '../../components/dashboard/VerificationSummary'
@@ -21,11 +23,20 @@ export const Dashboard = () => {
       ([cases, evidenceItems, pendingRequests, recentEvents]) => {
         setData({ cases, evidenceItems, pendingRequests, recentEvents })
       },
-    )
+    ).catch((err) => setData({ error: errorMessage(err) }))
   }, [])
 
   if (!data) {
     return <LoadingState label="Loading dashboard…" />
+  }
+
+  if (data.error) {
+    return (
+      <div>
+        <PageHeader title="Dashboard" description="Overview of active cases, evidence integrity, and recent custody activity." />
+        <Alert variant="danger">Could not load the dashboard: {data.error}</Alert>
+      </div>
+    )
   }
 
   const { cases, evidenceItems, pendingRequests, recentEvents } = data

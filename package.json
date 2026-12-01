@@ -10,7 +10,8 @@
     "check:api": "node scripts/api-check.mjs .",
     "check:adapters": "node scripts/adapters-check.mjs .",
     "check:stub": "node scripts/stub-check.mjs .",
-    "check": "npm run check:api && npm run check:adapters && npm run check:stub",
+    "check:backend": "node scripts/backend-compat-check.mjs .",
+    "check": "npm run check:api && npm run check:adapters && npm run check:stub && npm run check:backend",
     "stub": "node stub/server.mjs",
     "preview": "vite preview"
   },

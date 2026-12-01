@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ShieldHalf, Eye, EyeOff, Loader2, LogIn, Link2, Fingerprint, Lock } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { Alert } from '../../components/common/Alert'
+import { isFastapi } from '../../api/flavor'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -32,8 +33,9 @@ export const Login = () => {
 
   const validate = () => {
     const errors = {}
-    if (!email.trim()) errors.email = 'Email is required.'
-    else if (!EMAIL_RE.test(email.trim())) errors.email = 'Enter a valid email address.'
+    // The team backend logs in by username (not email), so only the contract/mock flows check the format.
+    if (!email.trim()) errors.email = isFastapi ? 'Username is required.' : 'Email is required.'
+    else if (!isFastapi && !EMAIL_RE.test(email.trim())) errors.email = 'Enter a valid email address.'
     if (!password) errors.password = 'Password is required.'
     return errors
   }
@@ -113,18 +115,18 @@ export const Login = () => {
 
             <div>
               <label htmlFor="email" className="block text-xs font-medium text-slate-600 mb-1">
-                Email
+                {isFastapi ? 'Username' : 'Email'}
               </label>
               <input
                 id="email"
-                type="email"
+                type={isFastapi ? 'text' : 'email'}
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isSubmitting}
                 aria-invalid={Boolean(fieldErrors.email)}
                 className={inputClass(fieldErrors.email)}
-                placeholder="you@trace.local"
+                placeholder={isFastapi ? 'e.g. investigator' : 'you@trace.local'}
               />
               {fieldErrors.email && <p className="mt-1 text-xs text-status-danger">{fieldErrors.email}</p>}
             </div>

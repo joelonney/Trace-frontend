@@ -1,10 +1,11 @@
 // Fetch wrapper for VITE_API_MODE=http. Not yet exercised against a live backend — the shapes
 // follow docs/API_CONTRACT_V1.md and are covered by scripts/adapters-check.mjs with a fake fetch.
 import { BASE_URL, ApiError } from './client'
+import { isFastapi } from './flavor'
 
 export const AUTH_EXPIRED_EVENT = 'trace:auth-expired'
 
-export const createHttp = ({ baseUrl = BASE_URL, fetchImpl = globalThis.fetch, onAuthExpired } = {}) => {
+export const createHttp = ({ baseUrl = BASE_URL, fetchImpl = globalThis.fetch, onAuthExpired, canRefresh = true } = {}) => {
   // Access token lives in memory only (never localStorage/sessionStorage).
   let accessToken = null
 
@@ -14,7 +15,12 @@ export const createHttp = ({ baseUrl = BASE_URL, fetchImpl = globalThis.fetch, o
   const getAccessToken = () => accessToken
 
   const buildUrl = (path, query) => {
-    const url = new URL(path.replace(/^\//, ''), baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`)
+    // A relative base such as "/api/v1" (the same-origin / dev-proxy setup) is resolved against the
+    // page's own origin; `new URL` needs an absolute base.
+    const absoluteBase = baseUrl.startsWith('/')
+      ? new URL(baseUrl, globalThis.location?.origin ?? 'http://localhost').toString()
+      : baseUrl
+    const url = new URL(path.replace(/^\//, ''), absoluteBase.endsWith('/') ? absoluteBase : `${absoluteBase}/`)
     if (query) {
       for (const [k, v] of Object.entries(query)) {
         if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v))
@@ -30,14 +36,22 @@ export const createHttp = ({ baseUrl = BASE_URL, fetchImpl = globalThis.fetch, o
     return res.text()
   }
 
+  // Understands both error shapes: the contract's `{error:{code,message,details}}` and FastAPI's
+  // native `{detail: "text"}` / `{detail: [{loc, msg, type}]}` (validation).
   const toError = (res, body) => {
-    const err = body && typeof body === 'object' ? body.error : null
-    return new ApiError(
-      err?.message ?? `Request failed (${res.status})`,
-      res.status,
-      err?.code ?? null,
-      err?.details ?? null,
-    )
+    const isObject = body && typeof body === 'object'
+    const err = isObject ? body.error : null
+    if (err) return new ApiError(err.message ?? `Request failed (${res.status})`, res.status, err.code ?? null, err.details ?? null)
+    const detail = isObject ? body.detail : null
+    if (typeof detail === 'string') return new ApiError(detail, res.status, null, null)
+    if (Array.isArray(detail)) {
+      const details = detail.map((d) => ({
+        field: Array.isArray(d?.loc) ? String(d.loc[d.loc.length - 1]) : null,
+        message: d?.msg ?? 'Invalid value.',
+      }))
+      return new ApiError('Some fields are invalid.', res.status, 'VALIDATION_ERROR', details)
+    }
+    return new ApiError(`Request failed (${res.status})`, res.status, null, null)
   }
 
   const expire = () => {
@@ -79,7 +93,8 @@ export const createHttp = ({ baseUrl = BASE_URL, fetchImpl = globalThis.fetch, o
     let res = await doFetch(method, path, opts)
     const isAuthRoute = path.startsWith('/auth/')
     if (res.status === 401 && !isAuthRoute && !opts._retried) {
-      const ok = await refresh()
+      // Backends without a refresh endpoint (flavor "fastapi") can't renew: sign out straight away.
+      const ok = canRefresh ? await refresh() : false
       if (ok) {
         res = await doFetch(method, path, { ...opts, _retried: true })
       } else {
@@ -107,4 +122,4 @@ export const createHttp = ({ baseUrl = BASE_URL, fetchImpl = globalThis.fetch, o
   }
 }
 
-export const http = createHttp()
+export const http = createHttp({ canRefresh: !isFastapi })

@@ -74,13 +74,14 @@ export const CasesList = () => {
   const [notice, setNotice] = useState(null)
   const [cases, setCases] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
 
   useEffect(() => {
-    getCases().then((data) => {
-      setCases(data)
-      setIsLoading(false)
-    })
+    getCases()
+      .then(setCases)
+      .catch((err) => setLoadError(errorMessage(err)))
+      .finally(() => setIsLoading(false))
   }, [])
 
   const filterOptions = useMemo(
@@ -124,6 +125,11 @@ export const CasesList = () => {
       {notice && (
         <div className="mb-4">
           <Alert variant="success">{notice}</Alert>
+        </div>
+      )}
+      {loadError && (
+        <div className="mb-4">
+          <Alert variant="danger">Could not load cases: {loadError}</Alert>
         </div>
       )}
       <Modal title={useMock ? 'Create case (mock)' : 'Create case'} isOpen={isNewOpen} onClose={() => setIsNewOpen(false)}>

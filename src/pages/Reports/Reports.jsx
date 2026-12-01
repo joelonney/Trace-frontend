@@ -71,12 +71,13 @@ export const Reports = () => {
   const [isDraftOpen, setIsDraftOpen] = useState(false)
   const [reports, setReports] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
 
   const load = () =>
-    getReports().then((data) => {
-      setReports(data)
-      setIsLoading(false)
-    })
+    getReports()
+      .then(setReports)
+      .catch((err) => setLoadError(errorMessage(err)))
+      .finally(() => setIsLoading(false))
   const canCreate = hasPermission(user, P.REPORTS_CREATE)
   const caseCode = Object.fromEntries(cases.map((c) => [c.id, codeOf(c)]))
 
@@ -111,6 +112,11 @@ export const Reports = () => {
           />
         )}
       </Modal>
+      {loadError && (
+        <div className="mb-4">
+          <Alert variant="danger">Could not load reports: {loadError}</Alert>
+        </div>
+      )}
       <Card>
         {isLoading ? (
           <LoadingState label="Loading reports…" />

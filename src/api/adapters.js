@@ -1,6 +1,7 @@
 // Pure mappers: API_CONTRACT_V1 response shapes → the field names the current UI reads.
-// No imports, no side effects, so these can be unit-tested with plain Node.
+// No side effects (only constant tables are imported), so these can be unit-tested with plain Node.
 // Remove this layer in step I-7 once UI fields are renamed to the contract names.
+import { BACKEND_ROLE_MAP } from '../constants/roles'
 
 export const EVIDENCE_TYPE_LABELS = {
   VIDEO: 'Video',
@@ -33,6 +34,22 @@ export const toUser = (u) => ({
   permissions: Array.isArray(u.permissions) ? u.permissions : undefined,
 })
 
+// The team backend's GET /auth/me (flavor "fastapi"): {id:int, username, did, role, is_active,
+// created_at}. It has no name/email/organization yet, so fall back to the username. `role` is null
+// when the backend role isn't one this UI knows — the caller must refuse that login.
+export const toBackendUser = (u) => ({
+  id: String(u.id),
+  name: u.name ?? u.username ?? '',
+  username: u.username ?? null,
+  email: u.email ?? '',
+  role: BACKEND_ROLE_MAP[String(u.role ?? '').toLowerCase()] ?? null,
+  backend_role: u.role ?? null,
+  organization: u.organization ?? null,
+  status: u.is_active === false ? 'INACTIVE' : 'ACTIVE',
+  did: u.did ?? null,
+  created_at: u.created_at ?? null,
+  last_login_at: null,
+})
 export const toCase = (c) => ({
   id: c.id,
   display_id: c.display_id ?? c.id,

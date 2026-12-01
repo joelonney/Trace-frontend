@@ -5,8 +5,11 @@ import { useMock } from './mode'
 import * as mock from './mock/auth'
 import { http } from './http'
 import * as A from './adapters'
+import { ApiError } from './client'
+import { isFastapi } from './flavor'
 
-const real = {
+// Flavor "contract": docs/API_CONTRACT_V1.md (what the stub implements).
+const realContract = {
   login: async (identifier, password) => {
     const data = await http.post('/auth/login', { email: String(identifier ?? '').trim().toLowerCase(), password })
     http.setAccessToken(data.access_token)
@@ -39,6 +42,46 @@ const real = {
   getAuditLog: async () => A.items(await http.get('/audit', { page_size: 100 })).map(A.toAuditEvent),
 }
 
+// Flavor "fastapi": the team backend as it is today — only `health`, `login` and `me` exist.
+// Login is by *username*; the user comes from GET /auth/me (no name/email/organization yet) and its
+// role is translated by BACKEND_ROLE_MAP. There is no refresh cookie, so a reload signs you out.
+const notAvailable = async () => {
+  throw new ApiError('This is not available on the backend yet.', 501, 'NOT_IMPLEMENTED')
+}
+const realFastapi = {
+  login: async (identifier, password) => {
+    const data = await http.post('/auth/login', { username: String(identifier ?? '').trim(), password })
+    http.setAccessToken(data.access_token)
+    try {
+      const user = A.toBackendUser(await http.get('/auth/me'))
+      if (!user.role) {
+        throw new ApiError(
+          `Your account role "${user.backend_role}" is not supported by this version of the app.`,
+          403,
+          'UNSUPPORTED_ROLE',
+        )
+      }
+      return { ...user, permissions: [] }
+    } catch (err) {
+      http.setAccessToken(null)
+      throw err
+    }
+  },
+  restoreSession: () => null,
+  restoreSessionAsync: async () => null,
+  logout: async () => {
+    http.setAccessToken(null)
+    return true
+  },
+  getUsers: notAvailable,
+  createUser: notAvailable,
+  updateUser: notAvailable,
+  setUserStatus: notAvailable,
+  getUserDirectory: async () => ({}),
+  getAuditLog: notAvailable,
+}
+
+const real = isFastapi ? realFastapi : realContract
 const impl = useMock ? mock : real
 
 export const login = impl.login

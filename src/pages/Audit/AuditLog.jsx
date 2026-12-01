@@ -6,6 +6,7 @@ import { Alert } from '../../components/common/Alert'
 import { Table } from '../../components/common/Table'
 import { formatDateTime, titleCase } from '../../utils/formatters'
 import { useMock } from '../../api/mode'
+import { errorMessage } from '../../utils/errors'
 
 const COLUMNS = [
   { key: 'timestamp', header: 'Time', render: (r) => formatDateTime(r.timestamp) },
@@ -18,9 +19,13 @@ const COLUMNS = [
 export const AuditLog = () => {
   const [rows, setRows] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
 
   useEffect(() => {
-    getAuditLog().then((d) => { setRows(d); setIsLoading(false) })
+    getAuditLog()
+      .then(setRows)
+      .catch((err) => setLoadError(errorMessage(err)))
+      .finally(() => setIsLoading(false))
   }, [])
 
   return (
@@ -35,6 +40,11 @@ export const AuditLog = () => {
             Entries are held in browser memory and cleared on reload. This is not the tamper-evident,
             on-chain audit trail the production system will provide.
           </Alert>
+        </div>
+      )}
+      {loadError && (
+        <div className="mb-4">
+          <Alert variant="danger">Could not load the audit log: {loadError}</Alert>
         </div>
       )}
       <Card>

@@ -37,7 +37,8 @@ export const Header = () => {
         <div className="text-right leading-tight">
           <p className="text-sm font-medium text-slate-800">{user?.name}</p>
           <p className="text-xs text-slate-500">
-            {ROLE_LABELS[user?.role]} · {user?.organization}
+            {ROLE_LABELS[user?.role]}
+            {user?.organization ? ` · ${user.organization}` : ''}
           </p>
         </div>
         <button

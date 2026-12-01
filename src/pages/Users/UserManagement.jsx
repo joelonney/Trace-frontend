@@ -108,13 +108,21 @@ export const UserManagement = () => {
   const { user: me } = useAuth()
   const [users, setUsers] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [modal, setModal] = useState(null) // { mode: 'create' } | { mode: 'edit', user }
   const [notice, setNotice] = useState(null) // { variant, text }
 
-  const load = useCallback(() => getUsers().then((d) => { setUsers(d); setIsLoading(false) }), [])
+  const load = useCallback(
+    () =>
+      getUsers()
+        .then((d) => { setUsers(d); setLoadError(null) })
+        .catch((err) => setLoadError(errorMessage(err)))
+        .finally(() => setIsLoading(false)),
+    [],
+  )
   useEffect(() => { load() }, [load])
 
   const filtered = useMemo(() => {
@@ -188,6 +196,9 @@ export const UserManagement = () => {
 
       {notice && (
         <div className="mb-4"><Alert variant={notice.variant}>{notice.text}</Alert></div>
+      )}
+      {loadError && (
+        <div className="mb-4"><Alert variant="danger">Could not load users: {loadError}</Alert></div>
       )}
 
       <Card>
