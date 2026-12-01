@@ -1,6 +1,6 @@
 # TRACE Frontend — Backend Integration Plan
 
-Companion to `API_CONTRACT_V1.md`. Status: **plan only**; no API module has been rewritten yet.
+Companion to `API_CONTRACT_V1.md`. Status: **I-1 and I-2 done; I-3 to I-6 implemented and verified against the contract stub** (see the status column in §9). Against the real backend only login can be tried so far (`VITE_API_FLAVOR=fastapi`).
 
 ## 1. Where the boundary already is
 
@@ -139,16 +139,16 @@ request → add Authorization → fetch
 
 ## 9. Milestones for the integration itself (after approval)
 
-| Step | Work | Depends on |
-|---|---|---|
-| I-0 | Agree contract; freeze D1–D8 | team |
-| I-1 | Add `VITE_API_MODE`, `client.js` http wrapper, `adapters.js` with unit tests (Node, same harness style as `scripts/api-check.mjs`); move current implementations to `api/mock/`; move enum constants from `src/mock/*` to `src/constants/` | nothing |
-| I-2 | Contract stub: a tiny Node/JSON-server that serves the contract shapes (for Joe to develop against before FastAPI exists) | I-1 |
-| I-3 | Switch auth + users + cases to http mode; keep others on mock behind the mode flag per-module | FastAPI `/auth`, `/users`, `/cases` |
-| I-4 | Evidence upload/list/detail/download + custody + verification | FastAPI evidence routes + storage |
-| I-5 | Ledger status banner, tx refs, pending polling | adapter (mock-ledger acceptable) |
-| I-6 | Reports, audit, AI job polling | FastAPI reports/audit; AI service |
-| I-7 | Remove adapter layer, rename UI fields to contract names, delete `api/mock` from the production bundle | all above |
+| Step | Work | Depends on | Status (2026-12-01) |
+|---|---|---|---|
+| I-0 | Agree contract; freeze D1–D8 | team | ⏳ In progress — D1, D2, D5 settled by the team's code; see the status column in `API_CONTRACT_V1.md` §6 |
+| I-1 | Add `VITE_API_MODE`, `client.js` http wrapper, `adapters.js` with unit tests (Node, same harness style as `scripts/api-check.mjs`); move current implementations to `api/mock/`; move enum constants from `src/mock/*` to `src/constants/` | nothing | ✅ Done |
+| I-2 | Contract stub: a tiny Node/JSON-server that serves the contract shapes (for Joe to develop against before FastAPI exists) | I-1 | ✅ Done (`npm run stub`, 118 checks) |
+| I-3 | Switch auth + users + cases to http mode; keep others on mock behind the mode flag per-module | FastAPI `/auth`, `/users`, `/cases` | ~ Works end to end against the stub. Real backend: **login only** (`VITE_API_FLAVOR=fastapi`, verified against a fake shaped like their code); `/users` and `/cases` don't exist yet |
+| I-4 | Evidence upload/list/detail/download + custody + verification | FastAPI evidence routes + storage | ~ Works against the stub (upload, custody, two-step transfers, verification); nothing on the real backend yet |
+| I-5 | Ledger status banner, tx refs, pending polling | adapter (mock-ledger acceptable) | ~ Evidence/ledger status wording done; the `GET /ledger/status` banner is still to do |
+| I-6 | Reports, audit, AI job polling | FastAPI reports/audit; AI service | ~ Reports and audit work against the stub; AI polling not built |
+| I-7 | Remove adapter layer, rename UI fields to contract names, delete `api/mock` from the production bundle | all above | ⏳ Not started |
 
 Each step must keep `npm run build`, `npm run lint`, and `npm run check:api` green, and the manual checklist re-run for the affected role(s).
 

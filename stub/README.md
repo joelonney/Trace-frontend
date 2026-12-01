@@ -20,6 +20,8 @@ $env:VITE_API_MODE="http"; $env:VITE_API_BASE_URL="http://localhost:8000/api/v1"
 VITE_API_MODE=http VITE_API_BASE_URL=http://localhost:8000/api/v1 npm run dev
 ```
 
+The stub speaks the **contract** flavor (VITE_API_FLAVOR=contract, the default). The team's real backend uses a different login (see docs/BACKEND_COMPARISON.md), which the frontend reaches with VITE_API_FLAVOR=fastapi.
+
 Sign in with the usual demo accounts (README): `officer@trace.local` / `Officer@123`, etc.
 
 > The stub allows the browser origins `localhost:5173`, `:4173` and `:3000`. For any other port

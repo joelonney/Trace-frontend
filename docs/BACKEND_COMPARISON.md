@@ -1,10 +1,59 @@
 # Backend repo vs the frontend API contract
 
-Reviewed 2026-11-24 from a read-only clone of <https://github.com/Aadi-Perumayan/TRACE>
-(`main` = `feature/backend`, last commit `a488e88`, 2026-09-06) placed at
-`../trace-backend/` next to this repo. Nothing from it was run — this is a read of the code and docs.
+Read-only clone of <https://github.com/Aadi-Perumayan/TRACE>, kept at `../backend/` next to this repo
+(its FastAPI app is in `../backend/backend/`). Nothing from it has been run — this is a read of the
+code and docs. Compared against [`API_CONTRACT_V1.md`](./API_CONTRACT_V1.md) and the frontend.
 
-Compared against [`API_CONTRACT_V1.md`](./API_CONTRACT_V1.md) and the frontend as it stands today.
+- **Update 2026-12-01** (backend at `33d345f`) is below and supersedes §1 where they differ.
+- §1–§6 describe the **2026-11-24** review (backend at `a488e88`); they still apply unless the
+  update says otherwise.
+
+## Update 2026-12-01 — the backend now has code
+
+Mathew merged three PRs (#4–#6, 2026-11-30 → 12-01). `main.go` (the chaincode) is **unchanged** since
+24 Nov.
+
+### What exists now
+| Piece | State |
+|---|---|
+| FastAPI app (`backend/app/`) | ✅ `GET /api/v1/health`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`. Nothing else. |
+| Database | ✅ **PostgreSQL 16** (SQLAlchemy 2 + Alembic, migration `0001_create_users_table`). Answers contract **D2**. |
+| Users | ✅ `id` (int), `username`, `password_hash` (Argon2id via `pwdlib`), `did` (nullable, for future DID login), `role`, `is_active`, `created_at`. |
+| Auth | ✅ JWT (HS256, 60 min), `Authorization: Bearer`. **No** refresh token/cookie, **no** logout, **no** self-registration. Dev users from `scripts/seed_users.py` (one per role). |
+| Roles | ✅ The **chaincode names**: `investigator`, `forensic`, `prosecutor`, `admin` (lowercase). |
+| Infra | `docker-compose.yml` runs PostgreSQL + IPFS (kubo). **No Dockerfile for the API itself.** |
+| Mock switches | `USE_MOCK_IPFS`, `USE_MOCK_FABRIC`, `USE_MOCK_AI` (all default `true`) — same idea as our stub's mock ledger. |
+| Tests | auth, health, user model (need a running PostgreSQL). |
+| Not started | users CRUD, cases, evidence, files/storage, custody, transfers, verification, reports, audit, ledger status, AI, CORS, refresh. |
+
+### Gaps against the contract (login is the only overlap)
+| Contract / frontend expects | Backend does today |
+|---|---|
+| Login with **`email`** + password | **`username`** + password |
+| Login returns `{access_token, token_type:"Bearer", expires_in, user, permissions}` + `HttpOnly` refresh cookie | Returns `{access_token, token_type:"bearer"}` only |
+| `GET /auth/me` → `{user, permissions}` | Bare user: `{id:int, username, did, role, is_active, created_at}` |
+| User has `name`, `email`, `organization`, `status` (`ACTIVE`/`INACTIVE`), UUID `id` | No name/email/organization; `is_active` boolean; integer id |
+| Roles `ADMIN`/`OFFICER`/`CLERK`/`READER` | `admin`/`investigator`/`forensic`/`prosecutor` |
+| `/auth/refresh`, `/auth/logout` | Missing |
+| Errors `{error:{code,message,details}}` | FastAPI default `{"detail": …}` (422: `{"detail":[{loc,msg,type}]}`) |
+| CORS for the browser | No CORS middleware |
+
+### What would happen if the UI were pointed at it today
+1. **Login fails**: the UI sends `email`; the backend expects `username` (→ 422).
+2. Even then the UI would crash on `data.user` (not in the response) and show **no name/organization**.
+3. The role `investigator` is not a UI role, so **every permission check fails** → empty app.
+4. Error messages would be generic ("Request failed (401)") because the UI only reads `error`.
+5. The browser would block every request (**no CORS**).
+6. A page reload would sign you out (**no refresh**). Every non-auth page would 404.
+
+### New open question from their docs
+`ARCHITECTURE.md`: *"`UploadEvidence` currently accepts only one `fileHash`, while the backend planning
+documents propose separate plaintext/ciphertext hashes and a CID."* That changes what the evidence
+screen shows (one hash vs two + a CID) and revives the **client-side AES** question. Needs a decision.
+
+### Still unanswered (no commits touch them)
+The chaincode custodian-identity issue, `RejectCustody`, block numbers, and the role-mapping question
+for Aadi (§3 and §6 below).
 
 ## 1. What actually exists
 
@@ -37,14 +86,14 @@ recommends in decision **D5**. The stub already supports it (`STUB_TRANSFER_MODE
 
 ## 3. Mismatches that need a team decision
 
-1. **Roles.** Chaincode roles are `investigator`, `forensic`, `prosecutor`, `admin`; the frontend and
+1. **[open — analysed in `docs/ROLES.md`; provisional mapping in code] Roles.** Chaincode roles are `investigator`, `forensic`, `prosecutor`, `admin`; the frontend and
    contract use `OFFICER`, `CLERK`, `READER`, `ADMIN`. A mapping is needed, and the permissions don't
    line up:
    - `forensic` can **offer** custody and add reports but not upload; contract `CLERK` can hold custody
      but **not** transfer, and registers case documents.
    - `prosecutor` can **accept** custody; contract `READER` can **never** hold custody.
    Either change the chaincode, or the contract/frontend matrix. Needs Aadi + Mathew + Joe.
-2. **Identity is caller-supplied, not taken from the certificate.** `OfferCustody` and
+2. **[open — chaincode unchanged since 24 Nov] Identity is caller-supplied, not taken from the certificate.** `OfferCustody` and
    `AcceptCustody` compare `currentOwner` / `receivingOwner` — plain string **arguments** — with the
    stored custodian (`main.go:95-147`). The caller's real identity (`ctx.GetClientIdentity().GetID()`)
    is never compared. Any `investigator`-role identity can offer custody *as* the current custodian,
@@ -52,56 +101,65 @@ recommends in decision **D5**. The stub already supports it (`STUB_TRANSFER_MODE
    caller-supplied (the ledger's own transaction timestamp is more trustworthy). This undermines the
    chain-of-custody guarantee and is worth fixing before integration. *(Observation from reading the
    code; Aadi should confirm.)*
-3. **What string is a "custodian"?** The contract uses app user UUIDs. Decide whether chaincode
+3. **[open] What string is a "custodian"?** The contract uses app user UUIDs. Decide whether chaincode
    stores the app user UUID or the Fabric enrollment id, and who maps between them.
-4. **Which Fabric identity does the backend sign with?** One per app user, or one service identity per
+4. **[open] Which Fabric identity does the backend sign with?** One per app user, or one service identity per
    role? This decides how `role=` certificate attributes (and the manual NodeOU `config.yaml` copy
    step in `context(new).md`) are handled.
-5. **Database: PostgreSQL or SQLite?** Their own docs disagree: `ARCHITECTURE.md` and `agents.md` say
+5. **[answered 2026-12-01: PostgreSQL ✅] Database: PostgreSQL or SQLite?** Their own docs disagree: `ARCHITECTURE.md` and `agents.md` say
    PostgreSQL + SQLAlchemy + Alembic (matches contract **D2**); `README.md` and the context files say
    SQLite. Pick one and record it.
-6. **Evidence storage: MinIO vs IPFS** is still open in their docs (contract **D3** recommends MinIO).
+6. **[leaning IPFS — kubo is in their compose, "not used by current endpoints"] Evidence storage: MinIO vs IPFS** is still open in their docs (contract **D3** recommends MinIO).
    Client-side AES-256 (README "Application Layer") also conflicts with server-side hashing and AI —
    contract proposes deferring it.
-7. **Python ↔ Fabric.** The chaincode is Go. To my knowledge the Fabric Gateway client libraries are
+7. **[open] Python ↔ Fabric.** The chaincode is Go. To my knowledge the Fabric Gateway client libraries are
    officially provided for Go, Node.js and Java, and `fabric-sdk-py` is a community project — worth
    verifying before committing. The study plan already lists "fabric-sdk-py vs a small Node bridge" as
    an early decision; it is still open.
 
 ## 4. Smaller API-shape notes (for when Mathew's code lands)
 
-- **Trailing slashes.** `API.md` documents `/api/v1/users/`; the contract and our client use
+- ✅ **Trailing slashes.** Fixed: their routes have none (`/api/v1/auth/login`). `API.md` documented `/api/v1/users/`; the contract and our client use
   `/users`. FastAPI redirects (307) between the two, which breaks cross-origin `POST`s from the
   browser. Define routes **without** a trailing slash (or disable slash redirects).
-- **User model.** Scaffold takes `{username, password}`; contract takes
+- ❌ **User model.** Still differs: the backend takes `{username, password}`; contract takes
   `{name, email, role, organization, temporary_password}` and logs in by **email**.
 - Base URL `http://localhost:8000` + `/api/v1/...` already matches our default
   `VITE_API_BASE_URL`. ✅
 - JWT auth is planned (matches **D4**). ✅
-- CORS must allow the frontend origin (`http://localhost:5173` in dev, `:3000` in Docker).
+- ❌ CORS: still missing in the backend. **Worked around on our side** with the Vite dev proxy (`VITE_API_BASE_URL=/api/v1`); the nginx/compose equivalent is task #14. CORS must allow the frontend origin (`http://localhost:5173` in dev, `:3000` in Docker).
 
 ## 5. Impact on the frontend (new work)
 
-- **Two-step transfers need new UI.** Today "Transfer Custody" changes the custodian immediately. With
+- ✅ **Two-step transfers need new UI — done** (Incoming transfers page, pending state, dashboard tile). Original note: Today "Transfer Custody" changes the custodian immediately. With
   the chaincode's offer → accept flow, the recipient needs an inbox with **Accept** (and **Reject**,
   once the chaincode has it), the evidence page needs a "transfer pending" state, and the dashboard tile
   becomes "Pending custody transfers". Added to the task list.
-- Show **"Ledger: mock"** vs **"Fabric test-network"** from `GET /ledger/status` (already planned).
-- Keep the stub as the contract reference until the backend's first real endpoints exist.
+- [ ] Show **"Ledger: mock"** vs **"Fabric test-network"** from `GET /ledger/status` (planned; plan step I-5).
+- ✅ Keep the stub as the contract reference until the backend's first real endpoints exist (it is, and the `fastapi` flavor covers what exists).
 
 ## 6. Questions to send
 
-**To Aadi (chaincode)**
-1. Can `OfferCustody`/`AcceptCustody` derive the caller from the client certificate instead of
-   trusting `currentOwner`/`receivingOwner`, and use the transaction timestamp?
-2. Can you add `RejectCustody` (and a way to cancel an offer)?
-3. Can history entries include the block number, and can `fileHash` be validated as 64-hex?
-4. How should `forensic` / `prosecutor` map onto CLERK / READER — or should the matrix change?
-5. Is there any on-chain way to list evidence with a pending transfer, or does the backend track it?
+Status as of 2026-12-01. I have **not confirmed these were sent**; the repo shows what was answered by
+code. `[x]` answered, `[~]` partly, `[ ]` open.
+
+**To Aadi (chaincode)** — `main.go` has not changed since 24 Nov, so none of these is answered in code.
+- [ ] 1. Can `OfferCustody`/`AcceptCustody` derive the caller from the client certificate instead of
+   trusting `currentOwner`/`receivingOwner`, and use the transaction timestamp? **(raise first)**
+- [ ] 2. Can you add `RejectCustody` (and a way to cancel an offer)?
+- [ ] 3. Can history entries include the block number, and can `fileHash` be validated as 64-hex?
+- [ ] 4. Role mapping — now answered on our side in `docs/ROLES.md`; needs Aadi's yes on: `prosecutor` accepts
+   custody (keep), `admin` cannot (keep), and **a read-only `judge` role** added to the two read functions.
+- [ ] 5. Is there any on-chain way to list evidence with a pending transfer, or does the backend track it?
+- [ ] 6. One `fileHash`, or plaintext + ciphertext hashes + CID? (raised by their own `ARCHITECTURE.md`)
 
 **To Mathew (backend)**
-1. Is the FastAPI scaffold on a branch or a laptop? Please push it, even if incomplete.
-2. PostgreSQL or SQLite? MinIO or IPFS?
-3. Python SDK vs a Node bridge for Fabric, and which identity signs transactions?
-4. Will you follow `API_CONTRACT_V1.md` (including `404` for hidden resources, `display_id`, UUID ids,
-   no trailing slashes)? Which decisions D1–D8 can we close now?
+- [x] 1. Is the FastAPI scaffold on a branch or a laptop? — **pushed** (PRs #4–#6, 2026-11-30/12-01).
+- [x] 2a. PostgreSQL or SQLite? — **PostgreSQL**.
+- [~] 2b. MinIO or IPFS? — IPFS (kubo) is in their compose, not used yet; unconfirmed.
+- [ ] 3. Python SDK vs a Node bridge for Fabric, and which identity signs transactions?
+- [~] 4. Follow `API_CONTRACT_V1.md`? — trailing slashes ✅ and JWT ✅; but `username` not email, int ids,
+   no `name`/`organization`, `{detail}` errors, no CORS, no refresh. Open items are in
+   `docs/NEXT_STEPS.md` → "Questions that block the above". The frontend now tolerates what exists
+   (`VITE_API_FLAVOR=fastapi`), so none of them blocks login testing.
+- [ ] 5. Add a `Dockerfile` for the API (or accept ours as a PR).

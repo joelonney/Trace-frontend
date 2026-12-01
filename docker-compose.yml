@@ -8,9 +8,10 @@
 #
 # Layout this file assumes once the team's code is cloned next to the frontend:
 #   TRACE Final Year Project/
-#     trace-frontend/   <- this repo (this file lives here)
-#     trace-backend/    <- friends' FastAPI repo (clone it here)
-#     trace-fabric/     <- Hyperledger Fabric network / chaincode (when it exists)
+#     frontend/   <- this repo (this file lives here)
+#     backend/    <- clone of github.com/Aadi-Perumayan/TRACE. Its FastAPI app is in backend/backend/
+#                    (with its own docker-compose.yml for PostgreSQL + IPFS and NO Dockerfile yet);
+#                    the Go chaincode (main.go) is at the root of that clone.
 
 services:
   frontend:
@@ -36,7 +37,7 @@ services:
   #
   # backend:
   #   build:
-  #     context: ../trace-backend
+  #     context: ../backend/backend   # needs a Dockerfile for the FastAPI app — none exists yet
   #   container_name: trace-backend
   #   ports:
   #     - "8000:8000"
@@ -58,7 +59,7 @@ services:
   #
   # fabric:
   #   build:
-  #     context: ../trace-fabric
+  #     context: ../backend           # Go chaincode (main.go) lives at the root of the TRACE repo
   # ---------------------------------------------------------------------------------------------
 
 # volumes:

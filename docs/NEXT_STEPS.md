@@ -1,17 +1,17 @@
 # TRACE frontend — next steps (Joe)
 
-Ranked easiest → hardest. Status key: `[ ]` to do · `[x]` done.
+Ranked easiest → hardest. Status key: `[ ]` to do · `[~]` partly done · `[x]` done.
 
 | # | Status | Task | Effort | Depends on |
 |---|---|---|---|---|
 | 1 | [x] | Check Custody and Reports pages (and every other page) for console errors; tick the last checklist item | 5 min | nothing |
-| 2 | [x] | Add a `Dockerfile` (Node build, then nginx), `.dockerignore`, and an nginx SPA config. **Written, not yet build-tested** (Docker isn't installed on Joe's machine) | 1–2 h | nothing |
-| 3 | [x] | Add `docker-compose.yml` with the frontend service and placeholders for backend and Fabric. **YAML validated, not yet run** | 1 h | #2 |
-| 4 | [x] | Clone the team's backend repo into `trace-backend/` (next to `trace-frontend/`) and compare its API with `docs/API_CONTRACT_V1.md`. **Done** — see `docs/BACKEND_COMPARISON.md` (backend has chaincode only; no FastAPI code pushed yet) | 1–2 h | friends' repo |
+| 2 | [x] | Add a `Dockerfile` (Node build, then nginx), `.dockerignore`, and an nginx SPA config. **Built and tested 2026-12-01**: 74 MB image, non-root, healthy, SPA fallback and cache headers verified, app works in a browser on port 3000 | 1–2 h | nothing |
+| 3 | [x] | Add `docker-compose.yml` with the frontend service and placeholders for backend and Fabric. **Run and verified 2026-12-01** (`docker compose up --build`, healthy, then `down`) | 1 h | #2 |
+| 4 | [x] | Clone the team's backend repo into `backend/` (next to `frontend/`) and compare its API with `docs/API_CONTRACT_V1.md`. **Done, re-done 2026-12-01 against the new code** — see `docs/BACKEND_COMPARISON.md` | 1–2 h | friends' repo |
 | 5 | [x] | Fix the 6 lint warnings by moving data loading into a small `useAsyncState` hook. **Done** — `npm run lint` is now 0 warnings, and the `no-undef` rule is enabled (it would have caught a missing-import bug found during this work) | 2–3 h | nothing |
 | 6 | [x] | Build the contract stub server (plan step I-2) so `VITE_API_MODE=http` can be tested without the real backend. **Done** — see `stub/README.md`; `npm run stub`, `npm run check:stub` (118 assertions) | 4–6 h | nothing |
 | 7 | [x] | Fix the UI/contract mismatches found by running the real UI against the stub (all six fixed — see below). Verified in a real browser against the stub, and mock mode re-verified (50/50 browser checks, 26 pages × 4 roles clean) | 3–4 h | #6 ✔ |
-| 8 | [ ] | Wire auth, users and cases to the real FastAPI (plan steps I-3, I-4) | 1–2 days | Mathew's backend |
+| 8 | [ ] | Wire auth, users and cases to the real FastAPI (plan steps I-3, I-4). **Only auth exists in the backend so far** (login, me, health); see #13 and #16 | 1–2 days | Mathew's backend (users/cases endpoints) |
 | 9 | [ ] | Wire evidence upload/download, custody, verification, ledger banner and polling (plan steps I-4 to I-6) | 2–4 days | backend + Aadi's chaincode |
 | 10 | [ ] | Stretch goals: DID login and client-side AES-256 encryption | 1+ week | backend |
 
@@ -42,14 +42,46 @@ wrong or misleading in http mode:
    the UI needs a recipient inbox with Accept/Reject, a "transfer pending" state on the evidence page,
    and the dashboard tile above. Once the team confirms D5, make `two-step` the stub default.
 
+## After the backend's 2026-12-01 update
+
+The backend now has FastAPI + PostgreSQL + JWT login (see the "Update 2026-12-01" section of
+`docs/BACKEND_COMPARISON.md`). Only `health`, `login` and `me` exist, so just **login** can be
+integrated for real. Ranked easiest → hardest:
+
+| # | Status | Task | Effort | Depends on |
+|---|---|---|---|---|
+| 11 | [x] | Rename the folders to `frontend/` and `backend/` and update paths in docs/compose. **Done 2026-12-01** (the backend clone now sits at `backend/`, so its app is `backend/backend/`) | 15 min | — |
+| 12 | [~] | **Docker Desktop + WSL 2 installed and working 2026-12-01** (`docker run hello-world` OK; our frontend image built and ran — see #2/#3). Still to do: start the backend's own compose (PostgreSQL + IPFS), which is part of #16 | 1 h | — |
+| 13 | [x] | **Done 2026-12-01** (`VITE_API_FLAVOR=fastapi`; `npm run check:backend`, 25 assertions; UI verified in a browser against a fake shaped like their code — **not** against the real backend yet, that is #16). Make the HTTP auth layer accept the real backend's login: `username` login then `GET /auth/me`; fall back to `username` when there is no `name`/`organization`; map roles (provisional: `investigator`→OFFICER, `forensic`→CLERK, `prosecutor`→READER, `admin`→ADMIN, a single config table); read FastAPI's `{"detail": …}` error format. Keep the contract path working. Add tests | 2–3 h | role mapping confirmed by Aadi |
+| 14 | [~] | **Vite proxy done and verified** (`VITE_API_BASE_URL=/api/v1`); the nginx proxy and the compose `backend` service are still to do (they need Docker). Same-origin dev setup so CORS isn't needed: Vite dev proxy `/api` → `127.0.0.1:8000`, and an `nginx` `/api/` proxy in the Docker image + a `backend` service in `docker-compose.yml` | 1–2 h | #12 |
+| 15 | [ ] | Offer a `backend/backend/Dockerfile` (and an API service in compose) to the TRACE repo as a PR — the backend has none (DevOps) | 1–2 h | Mathew agrees |
+| 16 | [ ] | Real-login smoke test: `alembic upgrade head`, `python scripts/seed_users.py`, `uvicorn …`, then sign in as each seeded role in the UI | 1–2 h | #12, #13, #14 |
+| 17 | [ ] | Update the API contract to **v1.1** with the team's answers (username vs email, roles, refresh cookie, user fields, hash/CID fields) and make the stub follow it | 2 h | team answers |
+| 18 | [ ] | Decide where the frontend lives: its own repo (today) or `frontend/` inside the TRACE repo (the backend repo already has a `backend/` folder). If merged, move it by PR with history | 1 h + discussion | team |
+| 19 | [ ] | Team decision on the **role set** (`docs/ROLES.md` §5: keep the four chaincode roles, fix their functions, and optionally add a read-only `judge`) | 30 min | Aadi, Mathew |
+| 20 | [ ] | Rename the frontend roles and update the permission matrix, mock users, stub, tests and README to match the decision | 3–4 h | #19 |
+| 21 | [ ] | Open the PR that adds `frontend/` to the TRACE repo. **Dry run done 2026-12-01: merges cleanly, no conflicts, 115 files, installs/builds/passes all checks from a fresh checkout.** Needs push access (or a fork) | 30 min | #18 decided, push access |
+
+### Questions that block the above (send to Aadi and Mathew)
+Not confirmed as sent. `[x]` settled on our side, `[~]` partly, `[ ]` open.
+1. [ ] **Login by `username` or `email`?** The backend uses `username`. Easiest for everyone: the contract adopts `username`. *(Frontend works with `username` today via `VITE_API_FLAVOR=fastapi`, so this no longer blocks testing.)*
+2. [ ] **Refresh cookie / `POST /auth/refresh`?** Without it a reload signs you out and tokens last 60 min.
+3. [ ] **User profile fields:** will users get `name` and `organization` (the UI shows both in the header)? *(The UI falls back to the username meanwhile.)*
+4. [~] **Role mapping** between chaincode roles and the app's four — analysed in `docs/ROLES.md` with a recommendation; needs the team's yes (tasks #19/#20).
+5. [x] **Errors:** the frontend now reads both the contract's `{error:{…}}` and FastAPI's `{detail}`, so nothing is needed from the backend.
+6. [~] **CORS vs same-origin proxy:** the Vite dev proxy is done (#14); the backend still has no CORS, which only matters if the browser calls it directly.
+7. [ ] **One `fileHash` or plaintext + ciphertext hashes + CID?** Decides the evidence screen and whether client-side AES is back.
+8. [ ] Still open from before: the chaincode custodian-identity issue (**raise first**), `RejectCustody`, block numbers.
 ## Suggested order
 
-1 → 2 → 3 → 6, then 4. That gives a runnable Docker setup and an `http`-mode test
-environment without waiting on teammates, and the backend repo (#4) can then be compared
-against it.
-
+Done so far: **1 → 7, 11, 13**, Docker (**12**, and the Dockerfile test in 2/3) and the dev-proxy half of 14. Next: **16** (real login against the real
+backend), and in parallel send the questions above and settle **19** (roles). **8**, **9**, **17**, **20**
+wait on those answers and on Mathew's next endpoints; **21** (merge into the TRACE repo) needs **18** decided
+and push access.
 ## Related docs
 
-- `docs/MANUAL_TEST_CHECKLIST.md` — browser test checklist (all items passed 2026-11-24)
+- `docs/MANUAL_TEST_CHECKLIST.md` — browser test checklist (all items passed 2026-11-24; §6–§7 cover API mode)
+- `docs/ROLES.md` — frontend roles vs chaincode roles, and the recommendation
+- `docs/BACKEND_COMPARISON.md` — what the team backend has vs our contract, with tracked questions
 - `docs/API_CONTRACT_V1.md` — API contract the backend must follow
 - `docs/INTEGRATION_PLAN.md` — step-by-step plan for switching from mock to real backend (I-0 … I-7)

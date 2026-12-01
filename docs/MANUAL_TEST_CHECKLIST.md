@@ -121,3 +121,24 @@ Verified 2026-11-24 with an automated headless-Chrome run (not yet by hand):
 - [x] Dashboard tile reads "Pending custody transfers" and opens **Incoming transfers**; Accept changes the custodian, Reject asks for confirmation first and leaves custody unchanged; history shows the request, acceptance and rejection.
 - [x] A Reader has no Transfers link.
 - [ ] Still needs a human look: the visual layout of the Incoming transfers page and the new notices.
+
+## 7. Team backend (`VITE_API_FLAVOR=fastapi`)
+
+Needs the real backend running (see `README.md` → "Try the other modes"; it needs Docker + PostgreSQL).
+Seeded users from `backend/backend/scripts/seed_users.py`: `investigator`, `forensic`, `prosecutor`, `admin`
+(password = `<name>-dev-password`).
+
+Verified 2026-12-01 with an automated headless-Chrome run against a **fake shaped exactly like the
+backend's code** (not the real backend):
+- [x] The login page asks for a **Username** (plain text field), not an email.
+- [x] A wrong password shows the backend's own message ("Incorrect username or password").
+- [x] `investigator` signs in as "Investigating Officer", `forensic` as "Forensic Clerk", `prosecutor` as "Judicial Reader", `admin` as "Administrator", each with the matching sidebar.
+- [x] An unknown backend role (e.g. `judge`) is refused with "role … is not supported by this version of the app".
+- [x] Pages for features the backend hasn't built (Dashboard, Cases, Evidence, Reports, Users, Audit) show "Could not load … Not Found" instead of an endless spinner.
+- [x] Log out works without a backend logout endpoint; a reload signs you out (no refresh cookie yet — expected).
+- [x] The Vite dev proxy (`VITE_API_BASE_URL=/api/v1`) carries the requests; no CORS errors.
+
+**Still to do by hand against the real backend** (task #16 in `docs/NEXT_STEPS.md`):
+- [ ] Start PostgreSQL + the API, run `alembic upgrade head` and `python scripts/seed_users.py`.
+- [ ] Sign in as each of the four seeded users and confirm the header shows the username and the right role.
+- [ ] Confirm the browser console shows no CORS errors when using `/api/v1` through the proxy.

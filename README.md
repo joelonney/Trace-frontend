@@ -3,9 +3,31 @@
 Frontend foundation for **TRACE**, a final-year project building a secure blockchain-based
 platform for smart forensic evidence management.
 
-> **Status: frontend-only foundation.** Blockchain (Hyperledger Fabric), the FastAPI backend,
-> AI/NLP processing, and real evidence storage are **not yet connected**. Everything in this app
-> currently runs against local, synthetic mock data.
+> **Status:** the UI is complete against mock data and against the API contract stub. The team's FastAPI
+> backend (`backend/`) currently offers only **login**, so by default everything here runs on local,
+> synthetic mock data. Blockchain (Hyperledger Fabric), AI/NLP and real evidence storage are **not yet
+> connected**.
+
+## Quick start in VS Code (2 minutes, no backend needed)
+
+1. **File → Open Folder…** and choose this `frontend` folder (not its parent).
+2. Open the terminal: **Terminal → New Terminal** (or <kbd>Ctrl</kbd>+<kbd>`</kbd>). Check `node -v` is 20.19+ or 22.12+.
+3. `npm install` (first time only), then `npm run dev`.
+4. <kbd>Ctrl</kbd>+click the `http://localhost:5173` link it prints. Sign in with any demo account below.
+5. Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
+
+Handy: `npm run check` runs every automated test; `docs/MANUAL_TEST_CHECKLIST.md` is the click-through list.
+
+### Try the other modes (two terminals: **Terminal → Split Terminal**)
+
+| Goal | Terminal 1 | Terminal 2 |
+|---|---|---|
+| Contract stub (every screen works) | `npm run stub` | `$env:VITE_API_MODE="http"; $env:VITE_API_BASE_URL="/api/v1"; npm run dev` |
+| Team backend (login only so far) | start `backend/backend` (see its `docs/DEVELOPMENT.md`; needs Docker + PostgreSQL) | `$env:VITE_API_MODE="http"; $env:VITE_API_FLAVOR="fastapi"; $env:VITE_API_BASE_URL="/api/v1"; npm run dev` |
+
+(PowerShell syntax; in bash use `VAR=value npm run dev`. `/api/v1` goes through the Vite dev proxy to
+`127.0.0.1:8000`, so no CORS setup is needed. Or put the variables in a git-ignored `.env.local` — see
+`.env.example`.) Mixed modes are not supported: restart `npm run dev` after changing a variable.
 
 ## Install & Run
 
@@ -17,7 +39,7 @@ npm run dev       # start the dev server (http://localhost:5173)
 npm run build     # production build to dist/
 npm run preview   # preview the production build locally
 npm run lint      # oxlint static checks
-npm run check     # check:api (mock API, 58) + check:adapters (HTTP adapters, 60) + check:stub (contract stub, 118)
+npm run check     # check:api (mock API, 58) + check:adapters (70) + check:stub (contract stub, 118) + check:backend (team-backend shapes, 25)
 npm run stub      # contract stub server on http://127.0.0.1:8000/api/v1 (see stub/README.md)
 ```
 
@@ -28,8 +50,11 @@ docker compose up --build     # http://localhost:3000 (mock-data mode)
 ```
 
 `Dockerfile` (Node build → non-root nginx on port 8080) and `docker-compose.yml` (frontend only;
-backend/Fabric are commented placeholders). **Not yet build-tested** — Docker isn't installed on the
-author's machine. `VITE_*` values are baked in at build time, so pass them as build args.
+backend/Fabric are commented placeholders). **Built and tested 2026-12-01** (Docker Desktop 29.10, WSL 2): the image
+is 74 MB, runs as the unprivileged `nginx` user, reports healthy, serves deep links and hard refreshes
+(SPA fallback), sets `no-store` on `index.html` and a one-year `immutable` cache on `/assets`, and the app
+works in a browser at <http://localhost:3000>. `VITE_*` values are baked in at build time, so pass them as
+build args. Stop it with `docker compose down`.
 
 ### API mode (mock vs HTTP)
 
@@ -39,7 +64,15 @@ The data layer is selected once at startup by `VITE_API_MODE` (see `.env.example
 | Mode | What happens | Status |
 |---|---|---|
 | `mock` (default when unset) | In-memory demo data from `src/api/mock/*` + `src/mock/*`. No backend needed. | Working; covered by `npm run check:api` |
-| `http` | Real requests to `VITE_API_BASE_URL` (default `http://localhost:8000/api/v1`) following `docs/API_CONTRACT_V1.md`, mapped to the UI shapes by `src/api/adapters.js`. | **Verified against the contract stub** (`npm run stub`, see `stub/README.md`) in a real browser: login, session restore after reload, cases, evidence upload, custody transfers (immediate and two-step), verification, reports, users and audit. **Not yet tested against the real FastAPI backend** (none is available yet). Also covered by `npm run check:adapters` with a fake `fetch`. |
+| `http` + `VITE_API_FLAVOR=contract` (default) | Real requests to `VITE_API_BASE_URL` (default `http://localhost:8000/api/v1`) following `docs/API_CONTRACT_V1.md`, mapped to the UI shapes by `src/api/adapters.js`. | **Verified against the contract stub** (`npm run stub`, see `stub/README.md`) in a real browser: login, session restore after reload, cases, evidence upload, custody transfers (immediate and two-step), verification, reports, users and audit. **Not yet tested against the real FastAPI backend** (none is available yet). Also covered by `npm run check:adapters` with a fake `fetch`. |
+
+`VITE_API_FLAVOR` picks the wire format used in `http` mode: **`contract`** (default; `docs/API_CONTRACT_V1.md`,
+what the stub speaks) or **`fastapi`** (the team backend as it is today: sign in by *username*, chaincode role
+names mapped to UI roles by `BACKEND_ROLE_MAP`, FastAPI error format, no refresh cookie so a reload signs you
+out). Features the backend hasn't built yet show a clear "Could not load … Not Found" message instead of
+spinning. Verified with `npm run check:backend` (25 assertions against a fake shaped like their code) and in a
+real browser; **not yet run against the real backend** (needs Docker/PostgreSQL). See `docs/ROLES.md` for the
+role mapping.
 
 Pages import only `src/api/<feature>.js`; each of those is a facade that picks the mock or HTTP
 implementation. Shared enums live in `src/constants/`. A typo in `VITE_API_MODE` throws at startup

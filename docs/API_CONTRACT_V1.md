@@ -1,8 +1,6 @@
 # TRACE API Contract — v1 (DRAFT for team review)
 
-Status: **proposal**. Nothing here is implemented by a backend yet. The frontend currently runs
-entirely against in-browser mock modules (`src/api/*.js` + `src/mock/*.js`). This document is the
-agreement the React client and Mathew's FastAPI service will both be built against.
+Status: **proposal, partly implemented.** The frontend implements it end to end (against the contract stub, `npm run stub`). The team backend (`backend/backend`) implements only `GET /health`, `POST /auth/login` and `GET /auth/me`, and **differs** on them (username login, bare user, `{detail}` errors) — see `BACKEND_COMPARISON.md`. This document is the agreement the React client and the FastAPI service are both built against.
 
 Items marked **[DECISION]** need team confirmation — see §12. Items marked **[LATER]** are not
 required for the first integrated MVP.
@@ -542,16 +540,16 @@ AI results never set `integrity_status`, never appear in `Verification`, and are
 
 ## 6. Open decisions **[DECISION]** — team confirmation required
 
-| # | Decision | Recommended MVP default | Why / trade-off | Owner |
-|---|---|---|---|---|
-| D1 | **Ledger: Hyperledger Fabric vs Solana** | **Fabric test-network (local, Docker)**, behind a `LedgerAdapter` interface with a `mock-ledger` implementation for development | Matches the paper and the permissioned multi-agency story; heavier to run. Solana is easier to spin up but public/ fee-based and off-narrative. The contract above is chain-agnostic: only `network`, `tx_ref`, `block`, `explorer_url` differ. | Aadi |
-| D2 | **Database** | **PostgreSQL 16 in Docker** (SQLAlchemy + Alembic) | SQLite (in the context doc) is fine for a single-process demo but blocks concurrent uploads/ledger workers; Postgres costs one container. | Mathew |
-| D3 | **Evidence storage + limits** | **MinIO** (S3 API) with server-side encryption (SSE-S3) and object lock; 100 MB/file MVP; allow-list per type + magic bytes | IPFS adds a node and CID semantics for no MVP benefit; can be added as a second `StorageProvider`. Client-side AES (context doc) would prevent server hashing and AI — propose deferring. | Mathew |
-| D4 | **Auth/session** | **Email + password (argon2id), 15-min JWT access token in memory, 7-day httpOnly refresh cookie, `/auth/refresh`**; admin-set temporary password with forced change on first login | Simplest secure default; DID login remains a stretch goal. Alternative: server-side opaque sessions (simpler revocation, needs sticky store). | Mathew |
-| D5 | **Custody transfer approval** | **Two-step (request → accept/reject)**; custody changes and ledger write happen on accept | Mirrors real chain-of-custody sign-off; adds two endpoints and an inbox. The mock currently does immediate transfer. | Mathew + Aadi |
-| D6 | **AI interface & formats** | HTTP service `POST /analyze` (multipart or signed URL) → async job; MVP formats **PDF, TXT, DOCX**; outputs summary, entities, timeline, classification with confidences and source spans | Images/video/OCR later. Decide sync vs async by expected latency. | Jijo |
-| D7 | **ADMIN evidence download** | **Denied** (metadata only) | Separation of duties; easy to flip. | Team |
-| D8 | **Verification sync/async** | Sync up to 50 MB, async job above | Depends on storage throughput. | Mathew |
+| # | Decision | Recommended MVP default | Why / trade-off | Owner | Status (2026-12-01) |
+|---|---|---|---|---|---|
+| D1 | **Ledger: Hyperledger Fabric vs Solana** | **Fabric test-network (local, Docker)**, behind a `LedgerAdapter` interface with a `mock-ledger` implementation for development | Matches the paper and the permissioned multi-agency story; heavier to run. Solana is easier to spin up but public/ fee-based and off-narrative. The contract above is chain-agnostic: only `network`, `tx_ref`, `block`, `explorer_url` differ. | Aadi | ✅ Fabric is in use (chaincode deployed on the Fabric test-network); backend has `USE_MOCK_FABRIC` (default on) |
+| D2 | **Database** | **PostgreSQL 16 in Docker** (SQLAlchemy + Alembic) | SQLite (in the context doc) is fine for a single-process demo but blocks concurrent uploads/ledger workers; Postgres costs one container. | Mathew | ✅ **PostgreSQL 16** (backend, 2026-12-01) |
+| D3 | **Evidence storage + limits** | **MinIO** (S3 API) with server-side encryption (SSE-S3) and object lock; 100 MB/file MVP; allow-list per type + magic bytes | IPFS adds a node and CID semantics for no MVP benefit; can be added as a second `StorageProvider`. Client-side AES (context doc) would prevent server hashing and AI — propose deferring. | Mathew | ⏳ Leaning **IPFS** (kubo is in the backend compose, unused so far) — not confirmed |
+| D4 | **Auth/session** | **Email + password (argon2id), 15-min JWT access token in memory, 7-day httpOnly refresh cookie, `/auth/refresh`**; admin-set temporary password with forced change on first login | Simplest secure default; DID login remains a stretch goal. Alternative: server-side opaque sessions (simpler revocation, needs sticky store). | Mathew | ~ JWT yes (HS256, 60 min). Differs: login by **username**, no refresh cookie, no forced password change |
+| D5 | **Custody transfer approval** | **Two-step (request → accept/reject)**; custody changes and ledger write happen on accept | Mirrors real chain-of-custody sign-off; adds two endpoints and an inbox. The mock currently does immediate transfer. | Mathew + Aadi | ✅ Two-step (the chaincode does offer → accept); frontend done; no on-chain reject yet |
+| D6 | **AI interface & formats** | HTTP service `POST /analyze` (multipart or signed URL) → async job; MVP formats **PDF, TXT, DOCX**; outputs summary, entities, timeline, classification with confidences and source spans | Images/video/OCR later. Decide sync vs async by expected latency. | Jijo | ⏳ Open (AI not started) |
+| D7 | **ADMIN evidence download** | **Denied** (metadata only) | Separation of duties; easy to flip. | Team | ⏳ Open |
+| D8 | **Verification sync/async** | Sync up to 50 MB, async job above | Depends on storage throughput. | Mathew | ⏳ Open |
 
 ---
 
