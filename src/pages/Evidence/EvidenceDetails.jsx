@@ -135,7 +135,9 @@ export const EvidenceDetails = () => {
 
   const { evidenceItem, custodyEvents, relatedCase, ai } = state
   const pendingTransfer = pendingTransferOf(custodyEvents)
-  const canTransfer = hasPermission(user, P.CUSTODY_TRANSFER) && !pendingTransfer
+  // Only the current custodian can offer evidence on (chaincode OfferCustody), and not while an offer is pending.
+  const canTransfer =
+    hasPermission(user, P.CUSTODY_TRANSFER) && evidenceItem.current_custodian === user.id && !pendingTransfer
 
   return (
     <div>

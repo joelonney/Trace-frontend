@@ -21,7 +21,7 @@ const CASE = {
   id: '9a3f', display_id: 'TRC-2026-0114', title: 'Riverside', type: 'Burglary', status: 'OPEN', priority: 'HIGH',
   description: 'd', lead_investigator: ref('u2', 'Sarah Thomas'), organization: 'Cybercrime Investigation Unit',
   opened_at: '2026-06-02T00:00:00Z',
-  assignments: [{ user: ref('u2', 'Sarah Thomas'), role: 'OFFICER', assigned_at: 'x' }, { user: ref('u3', 'Daniel Mathew', 'Lab'), role: 'CLERK', assigned_at: 'x' }],
+  assignments: [{ user: ref('u2', 'Sarah Thomas'), role: 'investigator', assigned_at: 'x' }, { user: ref('u3', 'Daniel Mathew', 'Lab'), role: 'forensic', assigned_at: 'x' }],
   evidence_count: 2, created_at: 'x', updated_at: 'x',
 }
 const EVIDENCE = {
@@ -44,7 +44,7 @@ const VERIF = {
   verified_by: ref('u2', 'Sarah Thomas'), verified_at: '2026-06-10T10:00:00Z', notes: null,
 }
 const REPORT = { id: 'r9', display_id: 'RPT-2026-0041', case_id: '9a3f', title: 'T', summary: 's', status: 'DRAFT', author: ref('u2', 'Sarah Thomas'), created_at: '2026-06-10T10:00:00Z', updated_at: 'x', ai_assisted: false, content: null }
-const AUDIT = { id: 'a1', occurred_at: '2026-06-03T09:00:00Z', actor: ref('u1', 'Alex Morgan', 'Admin'), action: 'USER_DEACTIVATED', target_type: 'USER', target_id: 'u5', target_display: 'clerk@trace.local', detail: 'd', ip_address: '10.0.0.5', outcome: 'SUCCESS' }
+const AUDIT = { id: 'a1', occurred_at: '2026-06-03T09:00:00Z', actor: ref('u1', 'Alex Morgan', 'Admin'), action: 'USER_DEACTIVATED', target_type: 'USER', target_id: 'u5', target_display: 'forensic@trace.local', detail: 'd', ip_address: '10.0.0.5', outcome: 'SUCCESS' }
 
 // Fields the UI reads today (extracted from src/pages + src/components in the planning phase).
 const UI_FIELDS = {
@@ -97,7 +97,7 @@ try {
     eq(A.toVerification({ ...VERIF, result: res }).match, false, `result ${res} never renders as match`)
   }
   eq([r.author, r.generated_at, r.status], ['Sarah Thomas', '2026-06-10T10:00:00Z', 'DRAFT'], 'report mapping')
-  eq([a.actor_name, a.timestamp, a.target, a.action], ['Alex Morgan', '2026-06-03T09:00:00Z', 'clerk@trace.local', 'USER_DEACTIVATED'], 'audit mapping')
+  eq([a.actor_name, a.timestamp, a.target, a.action], ['Alex Morgan', '2026-06-03T09:00:00Z', 'forensic@trace.local', 'USER_DEACTIVATED'], 'audit mapping')
   eq(A.toAuditEvent({ ...AUDIT, actor: null }).actor_name, 'System', 'audit event without actor → System')
   eq(A.items({ items: [1, 2], page: 1, page_size: 25, total: 2 }), [1, 2], 'items() unwraps a page')
   eq(A.items([3]), [3], 'items() passes a bare array')

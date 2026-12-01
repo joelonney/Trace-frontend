@@ -1,16 +1,20 @@
 // Shared role/user enums. Safe to import from UI code (no mock data here).
+//
+// The roles are the CHAINCODE's roles (main.go `VerifyRole`) and the backend's `users.role` values,
+// so the whole project speaks one vocabulary and no translation layer is needed. A judicial
+// "reader" role was dropped: the chaincode has no read-only judicial role. See docs/ROLES.md.
 export const ROLES = {
-  ADMIN: 'ADMIN',
-  OFFICER: 'OFFICER',
-  CLERK: 'CLERK',
-  READER: 'READER',
+  ADMIN: 'admin',
+  INVESTIGATOR: 'investigator',
+  FORENSIC: 'forensic',
+  PROSECUTOR: 'prosecutor',
 }
 
 export const ROLE_LABELS = {
-  ADMIN: 'Administrator',
-  OFFICER: 'Investigating Officer',
-  CLERK: 'Forensic Clerk',
-  READER: 'Judicial Reader',
+  admin: 'Administrator',
+  investigator: 'Investigator',
+  forensic: 'Forensic Examiner',
+  prosecutor: 'Prosecutor',
 }
 
 export const USER_STATUS = { ACTIVE: 'ACTIVE', INACTIVE: 'INACTIVE' }
@@ -19,16 +23,11 @@ export const ORGANIZATIONS = [
   'TRACE System Administration',
   'Cybercrime Investigation Unit',
   'Digital Forensic Laboratory',
-  'Judicial Review Division',
+  'Public Prosecution Office',
 ]
 
-// The chaincode and the backend name roles differently from this UI (see docs/ROLES.md). This is the
-// ONE place that translates them, so renaming roles later is a one-line change. PROVISIONAL: it is
-// the closest functional match, not an agreed decision — in particular `prosecutor` may accept
-// custody on-chain while a UI READER can never hold custody.
-export const BACKEND_ROLE_MAP = {
-  investigator: ROLES.OFFICER,
-  forensic: ROLES.CLERK,
-  prosecutor: ROLES.READER,
-  admin: ROLES.ADMIN,
+// A role string from an API, normalised to one of ROLES' values — or null if the app doesn't know it.
+export const normalizeRole = (value) => {
+  const role = String(value ?? '').trim().toLowerCase()
+  return Object.values(ROLES).includes(role) ? role : null
 }

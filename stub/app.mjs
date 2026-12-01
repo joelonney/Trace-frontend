@@ -12,7 +12,8 @@ import http from 'node:http'
 import crypto from 'node:crypto'
 
 // ------------------------------------------------------------------ constants
-const ROLES = ['ADMIN', 'OFFICER', 'CLERK', 'READER']
+// The chaincode's roles (main.go VerifyRole) — the whole project uses these.
+const ROLES = ['admin', 'investigator', 'forensic', 'prosecutor']
 const CASE_STATUS = ['OPEN', 'UNDER_REVIEW', 'CLOSED', 'ARCHIVED']
 const PRIORITY = ['HIGH', 'MEDIUM', 'LOW']
 const EVIDENCE_TYPES = ['VIDEO', 'AUDIO', 'DOCUMENT', 'IMAGE_ARCHIVE', 'DISK_IMAGE', 'LOG_FILE']
@@ -37,22 +38,26 @@ const MIME = {
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 const PERMISSIONS = {
-  ADMIN: ['cases.view', 'cases.view_all', 'cases.assign', 'evidence.view', 'evidence.view_all', 'custody.view',
-    'custody.hold', 'verification.view', 'reports.view', 'users.manage', 'audit.view'],
-  OFFICER: ['cases.view', 'cases.create', 'cases.update', 'evidence.view', 'evidence.upload', 'evidence.download',
+  // Read-only oversight + user/audit administration. Cannot receive custody on-chain (no custody.hold).
+  admin: ['cases.view', 'cases.view_all', 'cases.assign', 'evidence.view', 'evidence.view_all', 'custody.view',
+    'verification.view', 'reports.view', 'users.manage', 'audit.view'],
+  // UploadEvidence, OfferCustody, AcceptCustody, ReadEvidence
+  investigator: ['cases.view', 'cases.create', 'cases.update', 'evidence.view', 'evidence.upload', 'evidence.download',
     'custody.view', 'custody.transfer', 'custody.hold', 'verification.view', 'verification.run', 'ai.view',
     'ai.submit', 'reports.view', 'reports.create'],
-  CLERK: ['cases.view', 'documents.manage', 'evidence.view', 'evidence.download', 'custody.view', 'custody.hold',
-    'verification.view', 'reports.view', 'reports.create'],
-  READER: ['cases.view', 'evidence.view', 'evidence.download', 'custody.view', 'verification.view', 'reports.view'],
+  // OfferCustody, AcceptCustody, AddForensicReport, ReadEvidence (no upload)
+  forensic: ['cases.view', 'documents.manage', 'evidence.view', 'evidence.download', 'custody.view', 'custody.transfer',
+    'custody.hold', 'verification.view', 'verification.run', 'reports.view', 'reports.create'],
+  // AcceptCustody, ReadEvidence
+  prosecutor: ['cases.view', 'evidence.view', 'evidence.download', 'custody.view', 'custody.hold', 'verification.view',
+    'reports.view'],
 }
-
 // Local demo credentials only (same as the README / mock mode).
 const DEMO_PASSWORDS = {
   'admin@trace.local': 'Admin@123',
-  'officer@trace.local': 'Officer@123',
-  'clerk@trace.local': 'Clerk@123',
-  'reviewer@trace.local': 'Reviewer@123',
+  'investigator@trace.local': 'Investigator@123',
+  'forensic@trace.local': 'Forensic@123',
+  'prosecutor@trace.local': 'Prosecutor@123',
 }
 
 const ACCESS_TTL_S = 900
@@ -713,10 +718,10 @@ export const createStub = ({ seed, transferMode = 'immediate', ledgerDelayMs = 1
     need(ctx, 'custody.transfer')
     onlyFields(ctx.body, ['to_user_id', 'reason'])
     const e = evidenceFor(ctx, ctx.params.id)
-    const c = findCase(e.case_id)
-    if (e.custodian_id !== ctx.user.id && c.lead_id !== ctx.user.id) {
-      record(ctx.user, 'PERMISSION_DENIED', 'EVIDENCE', e.id, e.display_id, 'Not custodian or lead investigator', 'DENIED', ctx.ip)
-      throw fail(403, 'FORBIDDEN', 'Only the current custodian or the lead investigator can transfer this evidence.')
+    // Like the chaincode (OfferCustody): only whoever currently holds the evidence can offer it on.
+    if (e.custodian_id !== ctx.user.id) {
+      record(ctx.user, 'PERMISSION_DENIED', 'EVIDENCE', e.id, e.display_id, 'Not the current custodian', 'DENIED', ctx.ip)
+      throw fail(403, 'FORBIDDEN', 'Only the current custodian can transfer this evidence.')
     }
     const reason = str(ctx.body.reason)
     const to = findUser(ctx.body.to_user_id)

@@ -72,7 +72,7 @@ export const custodyEvents = [
   { id: 'CST-000030', evidence_id: 'EVD-2026-00098', event_type: REGISTERED, actor: 'Sarah Thomas', organization: 'Cybercrime Investigation Unit', timestamp: '2026-04-22T18:55:00Z', reason: 'Fire scene photographs registered.', status: COMPLETED, transaction_id: 'TXN-0xc30101' },
   { id: 'CST-000031', evidence_id: 'EVD-2026-00098', event_type: UPLOADED, actor: 'Sarah Thomas', organization: 'Cybercrime Investigation Unit', timestamp: '2026-04-22T19:02:56Z', reason: 'Uploaded photographic documentation archive.', status: COMPLETED, transaction_id: 'TXN-0xc30109' },
   { id: 'CST-000032', evidence_id: 'EVD-2026-00098', event_type: CUSTODY_TRANSFERRED, actor: 'Daniel Mathew', organization: 'Digital Forensic Laboratory', timestamp: '2026-04-23T09:00:00Z', reason: 'Transferred to custody division for archival ahead of trial.', status: COMPLETED, transaction_id: 'TXN-0xc30c00' },
-  { id: 'CST-000033', evidence_id: 'EVD-2026-00098', event_type: ACCESSED, actor: 'Priya Nair', organization: 'Judicial Review Division', timestamp: '2026-05-30T13:00:00Z', reason: 'Reviewed as part of trial proceedings.', status: COMPLETED, transaction_id: 'TXN-0xc31500' },
+  { id: 'CST-000033', evidence_id: 'EVD-2026-00098', event_type: ACCESSED, actor: 'Priya Nair', organization: 'Public Prosecution Office', timestamp: '2026-05-30T13:00:00Z', reason: 'Reviewed as part of trial proceedings.', status: COMPLETED, transaction_id: 'TXN-0xc31500' },
   { id: 'CST-000034', evidence_id: 'EVD-2026-00098', event_type: INTEGRITY_VERIFIED, actor: 'System', organization: 'TRACE Platform', timestamp: '2026-05-30T13:00:05Z', reason: 'Automated hash verification prior to court review.', status: COMPLETED, transaction_id: 'TXN-0xc31501' },
 
   // EVD-2026-00099

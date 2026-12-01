@@ -16,7 +16,7 @@ import { errorMessage } from '../../utils/errors'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // The mock accepts 8+; the API contract (decision D4) requires 12+ for temporary passwords.
 const MIN_PASSWORD = useMock ? 8 : 12
-const EMPTY_FORM = { name: '', email: '', role: ROLES.OFFICER, organization: ORGANIZATIONS[1], temporaryPassword: '' }
+const EMPTY_FORM = { name: '', email: '', role: ROLES.INVESTIGATOR, organization: ORGANIZATIONS[1], temporaryPassword: '' }
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-ink-700 focus:outline-none'
 
 const UserForm = ({ initial, isEdit, onSubmit, onCancel }) => {

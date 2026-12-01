@@ -20,9 +20,9 @@ const digest = async (userId, password) => {
 // userId -> digest. Created users are added at runtime (in memory only).
 const digests = new Map([
   ['USR-001', '9c4188c566e4c98c76ba1295c984b19f0b12c68cddb7669bff2fd70e2ea23574'],
-  ['USR-002', 'a4ff28487c9110c3dbfe9c5f2fb2645e6b8564394b379253f7f9261958dae5c6'],
-  ['USR-003', 'be10cee957103f190e89b5a871061e5f4483fe4eb2d6137818baa93b80370995'],
-  ['USR-004', '8b213d53f2d5efab29c18f3c4b0df0854b614de8ea3e477210a295406b14d583'],
+  ['USR-002', '769ab4a7584cc150e8271ab7d702d7c9d86a4bbdba0367105e84fdb9e7fd34aa'],
+  ['USR-003', '016a2411e4231a503aa16d103887899b05f287d00ce2b405d04998dde93f3f9d'],
+  ['USR-004', 'bf9072d93bce0ef1625043d28a587241624a98c133c2fd2ef7431afcfebfbb39'],
 ])
 
 export const checkDemoPassword = async (userId, password) => {
@@ -36,8 +36,8 @@ export const registerDemoPassword = async (userId, password) => {
 }
 
 export const DEMO_LOGIN_HINTS = [
-  { role: 'ADMIN', email: 'admin@trace.local', password: 'Admin@123' },
-  { role: 'OFFICER', email: 'officer@trace.local', password: 'Officer@123' },
-  { role: 'CLERK', email: 'clerk@trace.local', password: 'Clerk@123' },
-  { role: 'READER', email: 'reviewer@trace.local', password: 'Reviewer@123' },
+  { role: 'admin', email: 'admin@trace.local', password: 'Admin@123' },
+  { role: 'investigator', email: 'investigator@trace.local', password: 'Investigator@123' },
+  { role: 'forensic', email: 'forensic@trace.local', password: 'Forensic@123' },
+  { role: 'prosecutor', email: 'prosecutor@trace.local', password: 'Prosecutor@123' },
 ]

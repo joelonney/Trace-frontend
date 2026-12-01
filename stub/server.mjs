@@ -32,7 +32,7 @@ const stub = createStub({
 stub.server.listen(port, '127.0.0.1', () => {
   console.log(`TRACE contract stub listening on http://127.0.0.1:${port}/api/v1  (transfer mode: ${transferMode})`)
   console.log('Frontend:  VITE_API_MODE=http VITE_API_BASE_URL=http://localhost:' + port + '/api/v1 npm run dev')
-  console.log('Demo logins: admin@trace.local / Admin@123 · officer@trace.local / Officer@123 · clerk@trace.local / Clerk@123 · reviewer@trace.local / Reviewer@123')
+  console.log('Demo logins: admin@trace.local / Admin@123 · investigator@trace.local / Investigator@123 · forensic@trace.local / Forensic@123 · prosecutor@trace.local / Prosecutor@123')
   console.log('In-memory only, resets on restart. Not a real backend.')
 })
 const stop = async () => { await stub.close(); process.exit(0) }

@@ -74,9 +74,10 @@ try {
   const roles = await server.ssrLoadModule('/src/constants/roles.js')
   const A = await server.ssrLoadModule('/src/api/adapters.js')
 
-  console.log('--- flavor + role map')
+  console.log('--- flavor + roles')
   ok(flavor.isFastapi === true && flavor.API_FLAVOR === 'fastapi', 'VITE_API_FLAVOR=fastapi selects the fastapi flavor')
-  eq(roles.BACKEND_ROLE_MAP, { investigator: 'OFFICER', forensic: 'CLERK', prosecutor: 'READER', admin: 'ADMIN' }, 'backend roles map to UI roles (provisional table)')
+  eq(Object.values(roles.ROLES).sort(), ['admin', 'forensic', 'investigator', 'prosecutor'], 'the roles ARE the chaincode/backend roles (no translation table)')
+  eq([roles.normalizeRole(' Investigator '), roles.normalizeRole('JUDGE'), roles.normalizeRole(null)], ['investigator', null, null], 'normalizeRole is case-insensitive and rejects unknown roles')
 
   console.log('--- login (username, then GET /auth/me)')
   const seen = {}
@@ -87,7 +88,7 @@ try {
       eq([user.name, user.username, user.organization, user.status, user.id, user.permissions], ['investigator', 'investigator', null, 'ACTIVE', '2', []], 'user falls back to username for the name; no organization; integer id becomes a string')
     }
   }
-  eq(seen, { investigator: 'OFFICER', forensic: 'CLERK', prosecutor: 'READER', admin: 'ADMIN' }, 'each seeded backend user logs in with the mapped UI role')
+  eq(seen, { investigator: 'investigator', forensic: 'forensic', prosecutor: 'prosecutor', admin: 'admin' }, 'each seeded backend user logs in with the same role in the UI')
   eq(Object.keys(lastLoginBody).sort(), ['password', 'username'], 'login body is exactly {username, password} (no email)')
   ok(calls.includes('POST /auth/login') && calls.includes('GET /auth/me'), 'login = POST /auth/login then GET /auth/me')
   eq(http.getAccessToken(), 'tok-admin', 'access token is kept in memory after login')
@@ -128,7 +129,7 @@ try {
 
   console.log('--- adapters and relative base URL')
   const u = A.toBackendUser({ id: 9, username: 'zed', role: 'ADMIN', is_active: false })
-  ok(u.role === 'ADMIN' && u.status === 'INACTIVE' && u.name === 'zed', 'role matching is case-insensitive; is_active=false → INACTIVE')
+  ok(u.role === 'admin' && u.status === 'INACTIVE' && u.name === 'zed', 'role matching is case-insensitive; is_active=false → INACTIVE')
   eq(A.toBackendUser({ id: 1, username: 'x', role: 'nope' }).role, null, 'an unknown backend role maps to null')
   globalThis.location = { origin: 'http://localhost:5173' }
   let requested = null

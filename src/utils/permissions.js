@@ -30,7 +30,14 @@ export const P = {
 
 // Note what is deliberately absent: no role can edit an evidence file or rewrite a recorded
 // integrity hash, and no role can delete evidence. There is no permission for those actions.
+//
+// The roles and their custody powers mirror the chaincode (main.go `VerifyRole`):
+//   UploadEvidence  → investigator            OfferCustody   → investigator, forensic
+//   AcceptCustody   → investigator, forensic, prosecutor      AddForensicReport → forensic
+//   ReadEvidence / GetEvidenceHistory → all four (admin is read-only on evidence)
+// Things the chain never sees (cases, case documents, users, audit) are decided by the backend.
 const ROLE_PERMISSIONS = {
+  // Administration and read-only oversight. Cannot receive custody on-chain, so no CUSTODY_HOLD.
   [ROLES.ADMIN]: [
     P.DASHBOARD_VIEW,
     P.CASES_VIEW,
@@ -38,13 +45,12 @@ const ROLE_PERMISSIONS = {
     P.EVIDENCE_VIEW,
     P.EVIDENCE_VIEW_ALL,
     P.CUSTODY_VIEW,
-    P.CUSTODY_HOLD,
     P.VERIFICATION_VIEW,
     P.REPORTS_VIEW,
     P.USERS_MANAGE,
     P.AUDIT_VIEW,
   ],
-  [ROLES.OFFICER]: [
+  [ROLES.INVESTIGATOR]: [
     P.DASHBOARD_VIEW,
     P.CASES_VIEW,
     P.CASES_CREATE,
@@ -60,34 +66,38 @@ const ROLE_PERMISSIONS = {
     P.REPORTS_CREATE,
     P.AI_VIEW,
   ],
-  [ROLES.CLERK]: [
+  // Lab examiner: may hand evidence on (OfferCustody) and run integrity checks, but not upload.
+  [ROLES.FORENSIC]: [
     P.DASHBOARD_VIEW,
     P.CASES_VIEW,
     P.DOCUMENTS_MANAGE,
     P.EVIDENCE_VIEW,
     P.CUSTODY_VIEW,
+    P.CUSTODY_TRANSFER,
     P.CUSTODY_HOLD,
     P.VERIFICATION_VIEW,
+    P.VERIFICATION_RUN,
     P.REPORTS_VIEW,
     P.REPORTS_CREATE,
   ],
-  [ROLES.READER]: [
+  // Receives evidence for trial (AcceptCustody) and reads; cannot upload, offer or write reports.
+  [ROLES.PROSECUTOR]: [
     P.DASHBOARD_VIEW,
     P.CASES_VIEW,
     P.EVIDENCE_VIEW,
     P.CUSTODY_VIEW,
+    P.CUSTODY_HOLD,
     P.VERIFICATION_VIEW,
     P.REPORTS_VIEW,
   ],
 }
 
 export const ROLE_DESCRIPTIONS = {
-  [ROLES.ADMIN]: 'System and user administration. Oversight of all cases, evidence metadata, custody and audit activity — but cannot alter evidence or recorded hashes.',
-  [ROLES.OFFICER]: 'Investigation and evidence handling on assigned cases: create cases, upload evidence, transfer custody, run verification and draft reports.',
-  [ROLES.CLERK]: 'Case documentation and administrative support on assigned cases. Read access to evidence metadata, custody and verification; prepares reports.',
-  [ROLES.READER]: 'Read-only judicial or authorized review of assigned cases, evidence metadata, hashes, verification results, custody history and reports.',
+  [ROLES.ADMIN]: 'System and user administration. Read-only oversight of all cases, evidence metadata, custody and audit activity — cannot alter evidence or recorded hashes, and cannot receive custody.',
+  [ROLES.INVESTIGATOR]: 'Investigation and evidence handling on assigned cases: create cases, upload evidence, offer and accept custody, run verification and draft reports.',
+  [ROLES.FORENSIC]: 'Laboratory examination on assigned cases: register case documents, offer and accept custody, run integrity verification and prepare reports. Cannot upload evidence.',
+  [ROLES.PROSECUTOR]: 'Prosecution review of assigned cases: read evidence, custody history, verification results and reports, and accept custody of evidence handed over for trial. Cannot upload, offer custody or write reports.',
 }
-
 export const hasPermission = (user, permission) =>
   Boolean(user && ROLE_PERMISSIONS[user.role]?.includes(permission))
 

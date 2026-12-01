@@ -76,6 +76,10 @@ export const rejectTransfer = async () => {
 export const transferCustody = async ({ evidenceId, toUserId, reason }) => {
   const actor = authorize(P.CUSTODY_TRANSFER)
   const { item } = loadAccessible(evidenceId)
+  // Like the chaincode (OfferCustody): only whoever currently holds the evidence can offer it on.
+  if (item.current_custodian !== actor.id) {
+    throw new ApiError('Only the current custodian can transfer this evidence.', 403)
+  }
   const recipient = db.users.find((u) => u.id === toUserId && u.status === 'ACTIVE')
   if (!recipient) throw new ApiError('Select an active recipient.', 400)
   if (recipient.id === item.current_custodian) throw new ApiError('Evidence is already held by this user.', 400)

@@ -44,7 +44,7 @@ const realContract = {
 
 // Flavor "fastapi": the team backend as it is today — only `health`, `login` and `me` exist.
 // Login is by *username*; the user comes from GET /auth/me (no name/email/organization yet) and its
-// role is translated by BACKEND_ROLE_MAP. There is no refresh cookie, so a reload signs you out.
+// role is one of the chaincode roles the app shares. There is no refresh cookie, so a reload signs you out.
 const notAvailable = async () => {
   throw new ApiError('This is not available on the backend yet.', 501, 'NOT_IMPLEMENTED')
 }
