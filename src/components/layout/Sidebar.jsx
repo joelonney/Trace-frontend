@@ -14,7 +14,8 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 import { hasPermission, P } from '../../utils/permissions'
 import { ROLE_LABELS } from '../../constants/roles'
-import { useMock, API_MODE } from '../../api/mode'
+import { useMock } from '../../api/mode'
+import { ConnectionStatus } from './ConnectionStatus'
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, permission: P.DASHBOARD_VIEW },
@@ -59,13 +60,7 @@ export const Sidebar = () => {
           </NavLink>
         ))}
       </nav>
-      <div className="flex items-center gap-2 px-5 py-4 border-t border-slate-100 text-[11px] text-slate-500">
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 shrink-0 rounded-full ${useMock ? 'bg-status-warning' : 'bg-status-success'}`}
-        />
-        {useMock ? 'Mock data mode — no live backend' : `API mode: ${API_MODE} — backend integration in progress`}
-      </div>
+      <ConnectionStatus />
     </aside>
   )
 }

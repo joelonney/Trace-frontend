@@ -92,6 +92,25 @@ Sign in at `/login` with one of four fictional demonstration identities. The rol
 These credentials are public, documented here, and exist only for the local demo. Do not reuse
 them anywhere and do not deploy this build as if it were secured.
 
+**Real backend accounts are different.** The team's backend signs in by **username** (not email) with the users made
+by its `scripts/seed_users.py`: `investigator`, `forensic`, `prosecutor`, `admin`, password `<username>-dev-password`.
+
+### Is the frontend connected to the backend?
+
+Look at the **bottom of the left sidebar**:
+
+| Sidebar says | Meaning |
+|---|---|
+| 🟠 *Demo data — no backend connected* | Built-in sample data. Nothing is sent anywhere. Default. |
+| 🟢 *Connected: contract stub (all screens)* | Talking to `npm run stub`. |
+| 🟢 *Connected: team backend (sign-in only so far)* | Talking to the FastAPI backend; only sign-in is real. |
+| 🔴 *Backend unreachable — is it running?* | API mode is on, but nothing answers `GET /health` (checked every 30 s). |
+
+Also check F12 → **Network** while signing in: no `/api/v1` calls on demo data; `POST /api/v1/auth/login` then
+`GET /api/v1/auth/me` against the real backend. "Could not load … Not Found" on a page means the backend lacks that
+feature yet. Roles, custody offer/accept and verification are tested against demo data and the stub, not the real
+backend (which only has sign-in).
+
 ### Mock authentication limitations
 
 - **This is not production-grade authentication.** There is no identity provider, DID login, token,
