@@ -59,7 +59,7 @@ integrated for real. Ranked easiest → hardest:
 | 17 | [ ] | Update the API contract to **v1.1** with the team's answers (username vs email, roles, refresh cookie, user fields, hash/CID fields) and make the stub follow it | 2 h | team answers |
 | 18 | [ ] | Decide where the frontend lives: its own repo (today) or `frontend/` inside the TRACE repo (the backend repo already has a `backend/` folder). If merged, move it by PR with history | 1 h + discussion | team |
 | 19 | [x] | **Decided 2026-12-01:** follow the chaincode roles, drop the judicial reader, align the functions with what the chaincode/backend allow (`docs/ROLES.md`) | 30 min | — |
-| 20 | [x] | **Done 2026-12-01:** roles renamed to `admin`/`investigator`/`forensic`/`prosecutor` everywhere; permission matrix, mock users and demo logins, mock API, stub, tests, README and API contract updated; only the current custodian can offer custody. Verified: checks 61/70/120/26, browser regression 51/51, role-by-role check 22/22, stub two-step 18/18, team-backend flavor 17/17 | 3–4 h | #19 |
+| 20 | [x] | **Done 2026-12-01:** roles renamed to `admin`/`investigator`/`forensic`/`prosecutor` everywhere; permission matrix, mock users and demo logins, mock API, stub, tests, README and API contract updated; only the current custodian can offer custody. Verified: checks 61/70/120/26, browser regression 51/51, role-by-role check 20/20, stub two-step 18/18, team-backend flavor 17/17 | 3–4 h | #19 |
 | 21 | [ ] | Open the PR that adds `frontend/` to the TRACE repo. **Dry run done 2026-12-01: merges cleanly, no conflicts, 115 files, installs/builds/passes all checks from a fresh checkout.** Needs push access (or a fork) | 30 min | #18 decided, push access |
 
 ### Questions that block the above (send to Aadi and Mathew)
@@ -74,7 +74,7 @@ Not confirmed as sent. `[x]` settled on our side, `[~]` partly, `[ ]` open.
 8. [ ] Still open from before: the chaincode custodian-identity issue (**raise first**), `RejectCustody`, block numbers.
 ## Suggested order
 
-Done so far: **1 → 7, 11, 12, 13, 16** (login against the real backend works) and the dev-proxy half of 14. Also done: **19** and **20** (roles now follow the chaincode). Next: send the questions above. **8**, **9**, **17**
+Done so far: **1 → 7, 11, 12, 13, 16** (login against the real backend works) and the dev-proxy half of 14. Also done: **19** and **20** (roles now follow the chaincode) and `npm audit fix` (2026-12-02: 0 known vulnerabilities, lockfile only; all checks and the browser regression re-run green). Next: send the questions above. **8**, **9**, **17**
 wait on those answers and on Mathew's next endpoints; **21** (merge into the TRACE repo) needs **18** decided
 and push access.
 ## Related docs

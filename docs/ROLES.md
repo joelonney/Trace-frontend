@@ -68,6 +68,6 @@ Other consequences:
 - [x] Decision: follow the chaincode roles; drop the judicial reader; align functions to the chaincode/backend.
 - [x] Frontend: roles, labels, permission matrix, mock users, demo logins, mock API, stub, README, API contract, tests renamed and updated.
 - [x] Verified: automated checks (61 / 70 / 120 / 26), the mock-mode browser regression (51/51), a role-by-role browser check
-      (22/22), the contract stub in two-step mode (18/18) and the team-backend flavor against a fake shaped like the real one (17/17).
+      (20/20), the contract stub in two-step mode (18/18) and the team-backend flavor against a fake shaped like the real one (17/17).
 - [ ] Not re-run after this change: the real backend (its responses and roles didn't change; only the UI labels did).
 - [ ] Aadi / Mathew to confirm they are happy with the final set above (nothing is needed from them to make it work).
