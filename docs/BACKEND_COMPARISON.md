@@ -8,6 +8,16 @@ code and docs. Compared against [`API_CONTRACT_V1.md`](./API_CONTRACT_V1.md) and
 - §1–§6 describe the **2026-11-24** review (backend at `a488e88`); they still apply unless the
   update says otherwise.
 
+## Update 2026-12-02 — the team repo moved on
+
+The team repo is now at `a632793` (4 commits since the review below). **New:** a Go **Fabric Gateway proxy**
+(`gateway-proxy/`) — a small HTTP sidecar between the FastAPI backend and the Fabric test network, with
+`POST /evaluate` (read) and `POST /submit` (write), protected by a shared `X-Internal-Secret`, using **one Fabric identity
+per user** (`<user_id>@org1.example.com`; the chaincode's certificate attributes stay authoritative for RBAC). It is for
+the backend only — **not** for the browser. It also adds a **pull request template** (`.github/pull_request_template.md`),
+so changes are expected to arrive as pull requests. This answers two of our open questions (see §3 items 4 and 7).
+**Unchanged:** the chaincode (`main.go`) — so the custodian-identity issue, `RejectCustody` and block numbers are still
+open — and the FastAPI app still only has `health`, `login` and `me`.
 ## Update 2026-12-01 — the backend now has code
 
 Mathew merged three PRs (#4–#6, 2026-11-30 → 12-01). `main.go` (the chaincode) is **unchanged** since
@@ -110,7 +120,7 @@ recommends in decision **D5**. The stub already supports it (`STUB_TRANSFER_MODE
    code; Aadi should confirm.)*
 3. **[open] What string is a "custodian"?** The contract uses app user UUIDs. Decide whether chaincode
    stores the app user UUID or the Fabric enrollment id, and who maps between them.
-4. **[open] Which Fabric identity does the backend sign with?** One per app user, or one service identity per
+4. **[answered 2026-12-02: one Fabric identity per user] Which Fabric identity does the backend sign with?** One per app user, or one service identity per
    role? This decides how `role=` certificate attributes (and the manual NodeOU `config.yaml` copy
    step in `context(new).md`) are handled.
 5. **[answered 2026-12-01: PostgreSQL ✅] Database: PostgreSQL or SQLite?** Their own docs disagree: `ARCHITECTURE.md` and `agents.md` say
@@ -119,7 +129,7 @@ recommends in decision **D5**. The stub already supports it (`STUB_TRANSFER_MODE
 6. **[leaning IPFS — kubo is in their compose, "not used by current endpoints"] Evidence storage: MinIO vs IPFS** is still open in their docs (contract **D3** recommends MinIO).
    Client-side AES-256 (README "Application Layer") also conflicts with server-side hashing and AI —
    contract proposes deferring it.
-7. **[open] Python ↔ Fabric.** The chaincode is Go. To my knowledge the Fabric Gateway client libraries are
+7. **[answered 2026-12-02: a Go HTTP sidecar, `gateway-proxy/`] Python ↔ Fabric.** The chaincode is Go. To my knowledge the Fabric Gateway client libraries are
    officially provided for Go, Node.js and Java, and `fabric-sdk-py` is a community project — worth
    verifying before committing. The study plan already lists "fabric-sdk-py vs a small Node bridge" as
    an early decision; it is still open.
@@ -163,7 +173,7 @@ code. `[x]` answered, `[~]` partly, `[ ]` open.
 - [x] 1. Is the FastAPI scaffold on a branch or a laptop? — **pushed** (PRs #4–#6, 2026-11-30/12-01).
 - [x] 2a. PostgreSQL or SQLite? — **PostgreSQL**.
 - [~] 2b. MinIO or IPFS? — IPFS (kubo) is in their compose, not used yet; unconfirmed.
-- [ ] 3. Python SDK vs a Node bridge for Fabric, and which identity signs transactions?
+- [x] 3. Python SDK vs a Node bridge, and which identity signs? — **answered 2026-12-02**: a Go HTTP sidecar (`gateway-proxy/`) between FastAPI and Fabric, with one Fabric identity per user (`<user_id>@org1.example.com`).
 - [~] 4. Follow `API_CONTRACT_V1.md`? — trailing slashes ✅ and JWT ✅; but `username` not email, int ids,
    no `name`/`organization`, `{detail}` errors, no CORS, no refresh. Open items are in
    `docs/NEXT_STEPS.md` → "Questions that block the above". The frontend now tolerates what exists
